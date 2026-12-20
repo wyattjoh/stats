@@ -35,12 +35,12 @@ Tools are pinned in `mise.toml` (XcodeGen 2.49.1); run `mise install` first on a
 1. Pure type + function in `Stats/Metrics/` with tests; formatting in `Format` with tests.
 2. Reader in `Stats/Readers/`.
 3. A property and a `sample<Metric>()` in `MetricsStore`, called from `sample()` (disk gets its own 60 s timer instead; network is also sampled from the path-monitor callback).
-4. One `LabelField` per inline value in `MenuBarLabel.fields` (menubar order; rate metrics use `rateField(title:_:)`, which sets `unit`) and one `DetailRow` in `MetricRows`.
+4. One `LabelField` in `MenuBarLabel.percents` (menubar order) for a percentage metric, or in `rates` via `rateField(title:_:)` (which sets `unit`) for a rate, and one `DetailRow` in `MetricRows`.
 
-**Label rendering (settled).** Fields are titled with short text, not SF Symbols: `CPU`, `MEM` and `SSD` are drawn small and rotated 90° counter-clockwise (`VerticalTitle`), ↓/↑ title the network rates upright, and the title sits 1 pt from its value. Interpolating `Image(systemName:)` into a `Text` inside a `MenuBarExtra` label does not work: the status item shows only the text and drops the symbol. The label therefore renders its content with `ImageRenderer` into a template `NSImage` (black foreground, `isTemplate = true`, so the system tints it). Rules:
+**Label rendering (settled).** Fields are titled with short text, not SF Symbols: `CPU`, `MEM` and `SSD` are drawn small with upright letters stacked top to bottom (`StackedTitle`), 1 pt from the value. The network rates are stacked in one column in a smaller font, upload (↑) above download (↓). Interpolating `Image(systemName:)` into a `Text` inside a `MenuBarExtra` label does not work: the status item shows only the text and drops the symbol. The label therefore renders its content with `ImageRenderer` into a template `NSImage` (black foreground, `isTemplate = true`, so the system tints it). Rules:
 - Read store values in `MenuBarLabel.body` (the `fields` property) and pass plain strings to the rendered views; reads made inside `ImageRenderer` content are not observed and the label would never refresh.
 - Values are fixed-width strings from `Format`: padding is U+2007 FIGURE SPACE and the placeholder is U+2012 FIGURE DASH, both digit-width under `.monospacedDigit()`. Never pad with a normal space or hyphen.
-- Fields are separated by an HStack gap; don't add per-field widths, the strings already fix the width.
+- Percentage fields and the rate column are separated by an HStack gap; don't add per-field widths, the strings already fix the width.
 
 **Menu rows.** Detail rows are disabled `Button`s (`DetailRow`) in `MetricRows`; the Divider, `LaunchAtLoginToggle` and Quit stay in `StatsApp`. CPU value is nil until two samples exist, after a zero total delta and when any counter goes backwards; the placeholder renders as dashes.
 

@@ -1,32 +1,36 @@
 import AppKit
 import SwiftUI
 
-/// One inline field: a short text title and its already-formatted, fixed-width value.
+/// One inline value: a short text title and its already-formatted, fixed-width value.
 private struct LabelField: Identifiable {
     let title: String
     let value: String
     /// Drawn after `value` in a monospaced face, so units of different widths (B/s, KB/s) keep the field width.
     var unit = ""
-    /// Draws the title small and rotated 90° counter-clockwise (reading bottom to top).
-    var vertical = false
     var id: String { title }
 }
 
 /// The menubar item. The label content is drawn with `ImageRenderer` into a template `NSImage`,
 /// which the system tints for light and dark menubars, so fonts and spacing are under our control.
 ///
-/// Adding a metric means adding one `LabelField` to `fields`, in menubar order. Read the store
-/// here, not inside the rendered views: only reads made during this body make the label refresh.
+/// Adding a percentage metric means adding one `LabelField` to `percents`, in menubar order. Read
+/// the store here, not inside the rendered views: only reads made during this body make the label refresh.
 struct MenuBarLabel: View {
     let store: MetricsStore
 
-    private var fields: [LabelField] {
+    private var percents: [LabelField] {
         [
-            LabelField(title: "CPU", value: Format.percentField(store.cpu?.percent), vertical: true),
-            LabelField(title: "MEM", value: Format.percentField(store.memory?.percent), vertical: true),
-            LabelField(title: "SSD", value: Format.percentField(store.disk?.percent), vertical: true),
-            rateField(title: "\u{2193}", store.network.rate?.receivedPerSecond),
+            LabelField(title: "CPU", value: Format.percentField(store.cpu?.percent)),
+            LabelField(title: "MEM", value: Format.percentField(store.memory?.percent)),
+            LabelField(title: "SSD", value: Format.percentField(store.disk?.percent)),
+        ]
+    }
+
+    /// Stacked top to bottom: upload, then download.
+    private var rates: [LabelField] {
+        [
             rateField(title: "\u{2191}", store.network.rate?.sentPerSecond),
+            rateField(title: "\u{2193}", store.network.rate?.receivedPerSecond),
         ]
     }
 
@@ -36,12 +40,15 @@ struct MenuBarLabel: View {
     }
 
     var body: some View {
-        Image(nsImage: Self.render(fields))
-            .accessibilityLabel(fields.map { "\($0.title) \($0.value)\($0.unit)" }.joined(separator: ", "))
+        let percents = percents
+        let rates = rates
+        Image(nsImage: Self.render(percents: percents, rates: rates))
+            .accessibilityLabel(
+                (percents + rates).map { "\($0.title) \($0.value)\($0.unit)" }.joined(separator: ", "))
     }
 
-    private static func render(_ fields: [LabelField]) -> NSImage {
-        let renderer = ImageRenderer(content: LabelContent(fields: fields))
+    private static func render(percents: [LabelField], rates: [LabelField]) -> NSImage {
+        let renderer = ImageRenderer(content: LabelContent(percents: percents, rates: rates))
         renderer.scale = 2  // retina; a fixed scale avoids blur when the focused display changes
         let image = renderer.nsImage ?? NSImage()
         image.isTemplate = true
@@ -49,28 +56,31 @@ struct MenuBarLabel: View {
     }
 }
 
-/// Every inline field in order, separated by a fixed gap. Each value is a fixed-width string,
-/// so the rendered width never changes as values tick.
+/// The percentage fields in a row, then the network rates stacked in one column. Each value is a
+/// fixed-width string, so the rendered width never changes as values tick.
 private struct LabelContent: View {
-    let fields: [LabelField]
+    let percents: [LabelField]
+    let rates: [LabelField]
 
     var body: some View {
-        HStack(spacing: 10) {
-            ForEach(fields) { field in
+        HStack(spacing: 8) {
+            ForEach(percents) { field in
                 HStack(spacing: 1) {
-                    if field.vertical {
-                        VerticalTitle(text: field.title)
-                    } else {
-                        Text(field.title)
-                    }
-                    HStack(spacing: 2) {
-                        Text(field.value).monospacedDigit()
-                        if !field.unit.isEmpty {
-                            Text(field.unit).fontDesign(.monospaced)
-                        }
-                    }
+                    StackedTitle(text: field.title)
+                    Text(field.value).monospacedDigit()
                 }
             }
+            VStack(alignment: .trailing, spacing: 0) {
+                ForEach(rates) { field in
+                    HStack(spacing: 1) {
+                        Text(field.title)
+                        Text(field.value).monospacedDigit()
+                        Text(field.unit).fontDesign(.monospaced)
+                    }
+                    .frame(height: StackedTitle.letterHeight * 1.5)
+                }
+            }
+            .font(.system(size: 9, weight: .medium))
         }
         .font(.system(size: 13, weight: .medium))
         .foregroundStyle(.black)
@@ -78,20 +88,21 @@ private struct LabelContent: View {
     }
 }
 
-/// A small title rotated 90° counter-clockwise. `rotationEffect` does not change layout, so the
-/// frames swap the text's width and height by hand; the frame is fixed so every title is the same size.
-private struct VerticalTitle: View {
+/// A small title with its letters upright and stacked, reading top to bottom. Each letter gets a
+/// fixed cell so every title is the same size and three letters fit the menubar height.
+private struct StackedTitle: View {
     let text: String
 
-    private static let length: CGFloat = 20
-    private static let thickness: CGFloat = 9
+    static let letterHeight: CGFloat = 7
 
     var body: some View {
-        Text(text)
-            .font(.system(size: 8, weight: .bold))
-            .fixedSize()
-            .frame(width: Self.length, height: Self.thickness)
-            .rotationEffect(.degrees(-90))
-            .frame(width: Self.thickness, height: Self.length)
+        VStack(spacing: 0) {
+            ForEach(Array(text.enumerated()), id: \.offset) { _, letter in
+                Text(String(letter))
+                    .font(.system(size: 7.5, weight: .bold))
+                    .fixedSize()
+                    .frame(width: 7, height: Self.letterHeight)
+            }
+        }
     }
 }

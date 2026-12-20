@@ -23,8 +23,10 @@ enum Format {
     /// CPU detail row: total with the user and system split, or dashes before two samples exist.
     static func cpuDetail(_ usage: CPUUsage?) -> String {
         guard let usage else { return "CPU: \(dash)\(dash)" }
-        let split = "user \(wholePercent(usage.userPercent)), system \(wholePercent(usage.systemPercent))"
-        return "CPU: \(wholePercent(usage.percent)) (\(split))"
+        // Round the total and the user share, and derive system from them, so the split always adds up.
+        let total = wholeNumber(usage.percent)
+        let user = min(wholeNumber(usage.userPercent), total)
+        return "CPU: \(total)% (user \(user)%, system \(total - user)%)"
     }
 
     private static func wholeNumber(_ percent: Double) -> Int {

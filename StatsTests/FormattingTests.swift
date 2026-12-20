@@ -50,7 +50,7 @@ struct FormattingTests {
     }
 
     private func renderedWidth(of text: String) -> CGFloat {
-        let font = NSFont.monospacedDigitSystemFont(ofSize: NSFont.systemFontSize, weight: .regular)
+        let font = NSFont.monospacedDigitSystemFont(ofSize: 13, weight: .medium)  // matches MenuBarLabel
         return NSAttributedString(string: text, attributes: [.font: font]).size().width
     }
 
@@ -65,5 +65,11 @@ struct FormattingTests {
         let usage = CPUUsage(percent: 23, userPercent: 15, systemPercent: 8)
         #expect(Format.cpuDetail(usage) == "CPU: 23% (user 15%, system 8%)")
         #expect(Format.cpuDetail(nil) == "CPU: \u{2012}\u{2012}")
+    }
+
+    @Test("CPU detail split always adds up to the shown total")
+    func cpuDetailSplitAddsUp() {
+        let usage = CPUUsage(percent: 24, userPercent: 15.5, systemPercent: 8.5)
+        #expect(Format.cpuDetail(usage) == "CPU: 24% (user 16%, system 8%)")
     }
 }

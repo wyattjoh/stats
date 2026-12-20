@@ -25,11 +25,12 @@ struct MenuBarLabel: View {
 
     var body: some View {
         Image(nsImage: Self.render(fields))
+            .accessibilityLabel(fields.map(\.value).joined(separator: ", "))
     }
 
     private static func render(_ fields: [LabelField]) -> NSImage {
         let renderer = ImageRenderer(content: LabelContent(fields: fields))
-        renderer.scale = NSScreen.main?.backingScaleFactor ?? 2
+        renderer.scale = 2  // retina; a fixed scale avoids blur when the focused display changes
         let image = renderer.nsImage ?? NSImage()
         image.isTemplate = true
         return image

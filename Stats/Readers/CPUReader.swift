@@ -2,12 +2,15 @@ import Darwin
 
 /// Reads cumulative per-core CPU ticks from the kernel and sums them. No arithmetic beyond unpacking.
 enum CPUReader {
+    /// Taken once: every `mach_host_self()` call adds a port reference that would otherwise leak per sample.
+    private static let host = mach_host_self()
+
     static func read() -> CPUTicks? {
         var cpuCount: natural_t = 0
         var info: processor_info_array_t?
         var infoCount: mach_msg_type_number_t = 0
         let result = host_processor_info(
-            mach_host_self(), PROCESSOR_CPU_LOAD_INFO, &cpuCount, &info, &infoCount)
+            host, PROCESSOR_CPU_LOAD_INFO, &cpuCount, &info, &infoCount)
         guard result == KERN_SUCCESS, let info else { return nil }
         defer {
             vm_deallocate(

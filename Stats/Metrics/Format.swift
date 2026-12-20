@@ -47,9 +47,7 @@ enum Format {
     }
 
     private static func decimalSize(_ bytes: UInt64) -> String {
-        let gigabytes = Double(bytes) / 1_000_000_000
-        if gigabytes >= 1000 { return String(format: "%.1f TB", gigabytes / 1000) }
-        return String(format: "%.1f GB", gigabytes)
+        String(format: "%.2f GB", Double(bytes) / 1_000_000_000)
     }
 
     private static func wholeNumber(_ percent: Double) -> Int {

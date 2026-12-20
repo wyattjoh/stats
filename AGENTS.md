@@ -25,7 +25,7 @@ Tools are pinned in `mise.toml` (XcodeGen 2.49.1); run `mise install` first on a
 - `Stats/Metrics/`: pure value types and functions (snapshot in, display value out, e.g. `CPUTicks` -> `CPUUsage.between`) plus `Format` (all display formatting). Unit tested with fixed inputs. No system calls.
 - `Stats/Readers/`: thin readers that make one system call and return a raw snapshot (e.g. `CPUReader.read() -> CPUTicks?`). No arithmetic beyond unpacking; not unit tested.
 - `Stats/MetricsStore.swift`: the one `@Observable @MainActor` store. It owns the shared 5 s timer (1 s tolerance, `.common` run loop mode so it keeps firing while the menu is open) and samples once at launch. Keep previous raw snapshots as `@ObservationIgnored` state and publish only the latest display value per metric.
-- Disk (`DiskReader` -> `DiskUsage`) is sampled by `MetricsStore.sampleDisk()` at launch and on its own 60 s timer (5 s tolerance), not from `sample()`. Capacity comes from URL resource values on `/` (`volumeAvailableCapacityForImportantUsage`, so purgeable counts as free like Finder); sizes in the detail row are decimal (1000-based) like Finder, via `Format.diskDetail`.
+- Disk (`DiskReader` -> `DiskUsage`) is sampled by `MetricsStore.sampleDisk()` at launch and on its own 60 s timer (5 s tolerance), not from `sample()`. Capacity comes from URL resource values on `/` (`volumeAvailableCapacityForImportantUsage`, so purgeable counts as free like Finder); sizes in the detail row are always decimal GB (1000-based, two decimals) like Finder, via `Format.diskDetail`.
 - `Stats/Views/`: `MenuBarLabel` (inline fields) and `MetricRows` (menu detail rows).
 
 **Adding a metric** is four small additions:

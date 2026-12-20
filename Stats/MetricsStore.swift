@@ -93,7 +93,7 @@ final class MetricsStore {
         let now = ContinuousClock.now
         // A path-change sample can land right next to a timer tick; dividing by a few
         // milliseconds would show a spike, so keep the old baseline unless the interface changed.
-        if let previousNetworkTime, interface == previousNetwork?.interface,
+        if let interface, let previousNetworkTime, interface == previousNetwork?.interface,
             now - previousNetworkTime < Self.minimumNetworkGap
         {
             return

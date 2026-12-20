@@ -10,7 +10,7 @@ final class MetricsStore {
     /// Latest CPU usage; nil until two samples exist.
     private(set) var cpu: CPUUsage?
 
-    /// Latest memory usage; nil only if the system call failed.
+    /// Latest memory usage; nil until the first successful read, and the last value is kept if a later read fails.
     private(set) var memory: MemoryUsage?
 
     @ObservationIgnored private var previousCPUTicks: CPUTicks?

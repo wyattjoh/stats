@@ -4,21 +4,21 @@ import Foundation
 extension Format {
     /// Inline rate field, split so the view can draw the unit in a monospaced face.
     ///
-    /// `number` is always 4 characters and `unit` 1, so every value has the same width:
-    /// - K is a whole number, M and G use one decimal below 100 and a whole number above.
+    /// `number` is always 4 characters and `unit` 4 (B/s is padded), so every value has the same width:
+    /// - B/s is a whole number; KB/s, MB/s and GB/s use one decimal below 100 and a whole number above.
     /// - A value is shown in the next unit as soon as it would round to 1000 or more, so a number
-    ///   never needs a fourth digit (1023 K shows as 1.0 M).
+    ///   never needs a fourth digit (1023 KB/s shows as 1.0 MB/s).
     /// - A whole number is three digits plus U+2008 PUNCTUATION SPACE, which is as wide as the
     ///   decimal point in "12.3", so whole and decimal forms render at the same width.
     /// A nil value renders dashes at the same width.
     static func rateParts(_ bytesPerSecond: Double?) -> (number: String, unit: String) {
         guard let bytesPerSecond else {
-            return (String(repeating: dash, count: 3) + punctuationSpace, dash)
+            return (String(repeating: dash, count: 3) + punctuationSpace, rateUnits[0])
         }
 
-        var value = max(bytesPerSecond, 0) / 1024
+        var value = max(bytesPerSecond, 0)
         var unit = 0
-        while unit < 2, value.rounded() >= 1000 {
+        while unit < rateUnits.count - 1, value.rounded() >= 1000 {
             value /= 1024
             unit += 1
         }
@@ -61,7 +61,7 @@ extension Format {
     }
 
     private static let punctuationSpace = "\u{2008}"  // as wide as a decimal point
-    private static let rateUnits = ["K", "M", "G"]
+    private static let rateUnits = [" B/s", "KB/s", "MB/s", "GB/s"]  // equal length; drawn monospaced
     private static let detailUnits = ["B", "KB", "MB", "GB"]
 
     private static func tenths(_ value: Double) -> Double {

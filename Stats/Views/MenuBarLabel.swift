@@ -1,18 +1,17 @@
 import AppKit
 import SwiftUI
 
-/// One inline field: an SF Symbol name and its already-formatted, fixed-width value.
+/// One inline field: a short text title and its already-formatted, fixed-width value.
 private struct LabelField: Identifiable {
-    let symbol: String
+    let title: String
     let value: String
-    /// Drawn after `value` in a monospaced face, so letters of different widths (K, M, G) keep the field width.
+    /// Drawn after `value` in a monospaced face, so units of different widths (B/s, KB/s) keep the field width.
     var unit = ""
-    var id: String { symbol }
+    var id: String { title }
 }
 
-/// The menubar item. `MenuBarExtra` labels drop SF Symbol images interpolated into `Text` (only the
-/// text shows), so the label content is drawn with `ImageRenderer` into a template `NSImage`.
-/// The system tints a template image for light and dark menubars.
+/// The menubar item. The label content is drawn with `ImageRenderer` into a template `NSImage`,
+/// which the system tints for light and dark menubars, so fonts and spacing are under our control.
 ///
 /// Adding a metric means adding one `LabelField` to `fields`, in menubar order. Read the store
 /// here, not inside the rendered views: only reads made during this body make the label refresh.
@@ -21,22 +20,22 @@ struct MenuBarLabel: View {
 
     private var fields: [LabelField] {
         [
-            LabelField(symbol: "cpu", value: Format.percentField(store.cpu?.percent)),
-            LabelField(symbol: "memorychip", value: Format.percentField(store.memory?.percent)),
-            LabelField(symbol: "internaldrive", value: Format.percentField(store.disk?.percent)),
-            rateField(symbol: "arrow.down", store.network.rate?.receivedPerSecond),
-            rateField(symbol: "arrow.up", store.network.rate?.sentPerSecond),
+            LabelField(title: "CPU", value: Format.percentField(store.cpu?.percent)),
+            LabelField(title: "MEM", value: Format.percentField(store.memory?.percent)),
+            LabelField(title: "SSD", value: Format.percentField(store.disk?.percent)),
+            rateField(title: "\u{2193}", store.network.rate?.receivedPerSecond),
+            rateField(title: "\u{2191}", store.network.rate?.sentPerSecond),
         ]
     }
 
-    private func rateField(symbol: String, _ bytesPerSecond: Double?) -> LabelField {
+    private func rateField(title: String, _ bytesPerSecond: Double?) -> LabelField {
         let parts = Format.rateParts(bytesPerSecond)
-        return LabelField(symbol: symbol, value: parts.number, unit: parts.unit)
+        return LabelField(title: title, value: parts.number, unit: parts.unit)
     }
 
     var body: some View {
         Image(nsImage: Self.render(fields))
-            .accessibilityLabel(fields.map { $0.value + $0.unit }.joined(separator: ", "))
+            .accessibilityLabel(fields.map { "\($0.title) \($0.value)\($0.unit)" }.joined(separator: ", "))
     }
 
     private static func render(_ fields: [LabelField]) -> NSImage {
@@ -57,8 +56,8 @@ private struct LabelContent: View {
         HStack(spacing: 10) {
             ForEach(fields) { field in
                 HStack(spacing: 3) {
-                    Image(systemName: field.symbol)
-                    HStack(spacing: 0) {
+                    Text(field.title)
+                    HStack(spacing: 2) {
                         Text(field.value).monospacedDigit()
                         if !field.unit.isEmpty {
                             Text(field.unit).fontDesign(.monospaced)

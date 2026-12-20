@@ -8,7 +8,7 @@ struct RateFormattingTests {
     private let space = "\u{2007}"
     private let dash = "\u{2012}"
     private let punctuation = "\u{2008}"
-    /// The inline field as drawn: the number followed by its unit letter.
+    /// The inline field as drawn: the number followed by its unit.
     private func rateField(_ bytesPerSecond: Double?) -> String {
         let parts = Format.rateParts(bytesPerSecond)
         return parts.number + parts.unit
@@ -18,49 +18,57 @@ struct RateFormattingTests {
     private let mega = 1024.0 * 1024
     private let giga = 1024.0 * 1024 * 1024
 
-    @Test("kilobytes are whole numbers padded to three digits")
+    @Test("bytes are whole numbers padded to three digits")
+    func bytes() {
+        #expect(rateField(0) == "\(space)\(space)0\(punctuation) B/s")
+        #expect(rateField(42) == "\(space)42\(punctuation) B/s")
+        #expect(rateField(512) == "512\(punctuation) B/s")
+        #expect(rateField(999.4) == "999\(punctuation) B/s")
+    }
+
+    @Test("the B to KB boundary switches to one decimal and never shows four digits")
+    func byteKiloBoundary() {
+        #expect(rateField(999.5) == "\(space)1.0KB/s")
+        #expect(rateField(1023) == "\(space)1.0KB/s")
+        #expect(rateField(1024) == "\(space)1.0KB/s")
+    }
+
+    @Test("kilobytes use one decimal below 100 and whole numbers above")
     func kilobytes() {
-        #expect(rateField(0) == "\(space)\(space)0\(punctuation)K")
-        #expect(rateField(1) == "\(space)\(space)0\(punctuation)K")
-        #expect(rateField(512 * kilo) == "512\(punctuation)K")
-        #expect(rateField(42 * kilo) == "\(space)42\(punctuation)K")
+        #expect(rateField(1.5 * kilo) == "\(space)1.5KB/s")
+        #expect(rateField(42 * kilo) == "42.0KB/s")
+        #expect(rateField(99.96 * kilo) == "100\(punctuation)KB/s")
+        #expect(rateField(512 * kilo) == "512\(punctuation)KB/s")
     }
 
-    @Test("rounds to the nearest whole kilobyte")
-    func kilobyteRounding() {
-        #expect(rateField(41.5 * kilo) == "\(space)42\(punctuation)K")
-        #expect(rateField(41.4 * kilo) == "\(space)41\(punctuation)K")
-        #expect(rateField(999.4 * kilo) == "999\(punctuation)K")
-    }
-
-    @Test("the K to M boundary switches to one decimal and never shows four digits")
+    @Test("the KB to MB boundary switches unit")
     func kiloMegaBoundary() {
-        #expect(rateField(999.5 * kilo) == "\(space)1.0M")
-        #expect(rateField(1000 * kilo) == "\(space)1.0M")
-        #expect(rateField(1023 * kilo) == "\(space)1.0M")
-        #expect(rateField(1024 * kilo) == "\(space)1.0M")
+        #expect(rateField(999.4 * kilo) == "999\(punctuation)KB/s")
+        #expect(rateField(999.5 * kilo) == "\(space)1.0MB/s")
+        #expect(rateField(1023 * kilo) == "\(space)1.0MB/s")
+        #expect(rateField(1024 * kilo) == "\(space)1.0MB/s")
     }
 
     @Test("megabytes use one decimal below 100 and whole numbers above")
     func megabytes() {
-        #expect(rateField(1.5 * mega) == "\(space)1.5M")
-        #expect(rateField(12.34 * mega) == "12.3M")
-        #expect(rateField(99.94 * mega) == "99.9M")
-        #expect(rateField(99.96 * mega) == "100\(punctuation)M")
-        #expect(rateField(512 * mega) == "512\(punctuation)M")
+        #expect(rateField(1.5 * mega) == "\(space)1.5MB/s")
+        #expect(rateField(12.34 * mega) == "12.3MB/s")
+        #expect(rateField(99.94 * mega) == "99.9MB/s")
+        #expect(rateField(99.96 * mega) == "100\(punctuation)MB/s")
+        #expect(rateField(512 * mega) == "512\(punctuation)MB/s")
     }
 
-    @Test("the M to G boundary switches unit")
+    @Test("the MB to GB boundary switches unit")
     func megaGigaBoundary() {
-        #expect(rateField(999.4 * mega) == "999\(punctuation)M")
-        #expect(rateField(1023 * mega) == "\(space)1.0G")
-        #expect(rateField(2.5 * giga) == "\(space)2.5G")
+        #expect(rateField(999.4 * mega) == "999\(punctuation)MB/s")
+        #expect(rateField(1023 * mega) == "\(space)1.0GB/s")
+        #expect(rateField(2.5 * giga) == "\(space)2.5GB/s")
     }
 
     @Test("gigabytes cap at three digits")
     func gigabyteCap() {
-        #expect(rateField(500 * giga) == "500\(punctuation)G")
-        #expect(rateField(5000 * giga) == "999\(punctuation)G")
+        #expect(rateField(500 * giga) == "500\(punctuation)GB/s")
+        #expect(rateField(5000 * giga) == "999\(punctuation)GB/s")
     }
 
     @Test("negative input clamps to zero")
@@ -70,12 +78,12 @@ struct RateFormattingTests {
 
     @Test("a missing value renders dashes at the same width")
     func placeholder() {
-        #expect(rateField(nil) == "\(dash)\(dash)\(dash)\(punctuation)\(dash)")
+        #expect(rateField(nil) == "\(dash)\(dash)\(dash)\(punctuation) B/s")
     }
 
     private var inputs: [Double?] {
         [
-            nil, -1, 0, 1, 1023, 1024, 41.5 * kilo, 512 * kilo, 999.4 * kilo, 999.5 * kilo,
+            nil, -1, 0, 1, 512, 999.4, 999.5, 1023, 1024, 1.5 * kilo, 41.5 * kilo, 512 * kilo, 999.4 * kilo, 999.5 * kilo,
             1000 * kilo, 1023 * kilo, 1024 * kilo, 1.5 * mega, 12.34 * mega, 99.94 * mega,
             99.96 * mega, 512 * mega, 999.4 * mega, 1023 * mega, 2.5 * giga, 99.96 * giga,
             500 * giga, 5000 * giga,
@@ -84,7 +92,7 @@ struct RateFormattingTests {
 
     @Test("every input produces the same character count")
     func fixedCharacterCount() {
-        #expect(Set(inputs.map { rateField($0).count }) == [5])
+        #expect(Set(inputs.map { rateField($0).count }) == [8])
     }
 
     @Test("every input renders at the same point width as the menubar label draws it")

@@ -13,6 +13,7 @@ Tools are pinned in `mise.toml` (XcodeGen 2.49.1); run `mise install` first on a
 
 ## Structure and conventions
 
+- App icon: `icons/icon.png` is the 1024 px master; `Stats/Assets.xcassets/AppIcon.appiconset` holds the sizes resized from it with ImageMagick (`ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon` in `project.yml`). Regenerate every size when the master changes.
 - `project.yml` is the source of truth. `Stats.xcodeproj` and `Stats/Info.plist` are generated and gitignored; never hand-edit or commit them. Info.plist keys (e.g. `LSUIElement`) are set under `info.properties` in `project.yml`.
 - `Stats/` is the app target (bundle id `com.wyattjoh.stats`, ad-hoc signed, sandbox off, `LSUIElement` so no Dock icon). `StatsTests/` is the Swift Testing unit test target, hosted in the app.
 - Warnings are errors (`SWIFT_TREAT_WARNINGS_AS_ERRORS`); a build must produce zero warnings. `LM_SKIP_METADATA_EXTRACTION` is set to silence the AppIntents metadata notice.

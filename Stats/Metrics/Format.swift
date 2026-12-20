@@ -29,6 +29,17 @@ enum Format {
         return "CPU: \(total)% (user \(user)%, system \(total - user)%)"
     }
 
+    /// Memory detail row: used GB of total GB, or dashes before the first reading.
+    static func memoryDetail(_ usage: MemoryUsage?) -> String {
+        guard let usage else { return "Memory: \(dash)\(dash)" }
+        return "Memory: \(gigabytes(usage.usedBytes, decimals: 1)) GB of \(gigabytes(usage.totalBytes, decimals: 0)) GB"
+    }
+
+    /// Binary gigabytes (1024^3, as Activity Monitor shows them) with a fixed number of decimals.
+    private static func gigabytes(_ bytes: UInt64, decimals: Int) -> String {
+        String(format: "%.\(decimals)f", Double(bytes) / Double(1 << 30))
+    }
+
     private static func wholeNumber(_ percent: Double) -> Int {
         Int(min(max(percent, 0), 100).rounded())
     }

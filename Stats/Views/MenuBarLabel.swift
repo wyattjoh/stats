@@ -19,7 +19,8 @@ struct MenuBarLabel: View {
 
     private var fields: [LabelField] {
         [
-            LabelField(symbol: "cpu", value: Format.percentField(store.cpu?.percent))
+            LabelField(symbol: "cpu", value: Format.percentField(store.cpu?.percent)),
+            LabelField(symbol: "memorychip", value: Format.percentField(store.memory?.percent)),
         ]
     }
 

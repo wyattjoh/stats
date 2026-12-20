@@ -67,6 +67,21 @@ struct FormattingTests {
         #expect(Format.cpuDetail(nil) == "CPU: \u{2012}\u{2012}")
     }
 
+    @Test("memory detail row shows used GB of total GB")
+    func memoryDetail() {
+        let gib: UInt64 = 1 << 30
+        let usage = MemoryUsage(usedBytes: gib * 29 / 2, totalBytes: 36 * gib)
+        #expect(Format.memoryDetail(usage) == "Memory: 14.5 GB of 36 GB")
+        #expect(Format.memoryDetail(nil) == "Memory: \u{2012}\u{2012}")
+    }
+
+    @Test("memory detail row rounds used GB to one decimal")
+    func memoryDetailRounding() {
+        let gib: UInt64 = 1 << 30
+        let usage = MemoryUsage(usedBytes: gib * 8 + gib / 25, totalBytes: 16 * gib)  // 8.04 GB
+        #expect(Format.memoryDetail(usage) == "Memory: 8.0 GB of 16 GB")
+    }
+
     @Test("CPU detail split always adds up to the shown total")
     func cpuDetailSplitAddsUp() {
         let usage = CPUUsage(percent: 24, userPercent: 15.5, systemPercent: 8.5)

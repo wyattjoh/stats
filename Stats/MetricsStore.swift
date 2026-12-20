@@ -10,6 +10,9 @@ final class MetricsStore {
     /// Latest CPU usage; nil until two samples exist.
     private(set) var cpu: CPUUsage?
 
+    /// Latest memory usage; nil only if the system call failed.
+    private(set) var memory: MemoryUsage?
+
     @ObservationIgnored private var previousCPUTicks: CPUTicks?
     @ObservationIgnored private var timer: Timer?
 
@@ -33,11 +36,17 @@ final class MetricsStore {
     /// One shared sampling pass. Each metric's `sample<Metric>()` is called from here.
     func sample() {
         sampleCPU()
+        sampleMemory()
     }
 
     private func sampleCPU() {
         guard let ticks = CPUReader.read() else { return }
         cpu = CPUUsage.between(previousCPUTicks, ticks)
         previousCPUTicks = ticks
+    }
+
+    private func sampleMemory() {
+        guard let snapshot = MemoryReader.read() else { return }
+        memory = MemoryUsage(snapshot)
     }
 }

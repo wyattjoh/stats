@@ -38,6 +38,8 @@ Tools are pinned in `mise.toml` (XcodeGen 2.49.1); run `mise install` first on a
 - Values are fixed-width strings from `Format`: padding is U+2007 FIGURE SPACE and the placeholder is U+2012 FIGURE DASH, both digit-width under `.monospacedDigit()`. Never pad with a normal space or hyphen.
 - Fields are separated by an HStack gap; don't add per-field widths, the strings already fix the width.
 
+**Memory.** `MemorySnapshot` (page counts, page size, `hw.memsize`) -> `MemoryUsage` (used/total bytes, `percent`), used = (internal - purgeable + wired + compressor) pages x page size, clamped so purgeable > internal cannot underflow. `MemoryReader` keeps its own static `mach_host_self()` port. The detail row (`Format.memoryDetail`) shows binary GB (1024^3, like Activity Monitor): used with one decimal, total whole. Symbol: `memorychip`. The inline value is a `percentField`; to cross-check, compute the formula from `vm_stat` (Anonymous pages - Pages purgeable + Pages wired down + Pages occupied by compressor).
+
 **Menu rows.** Detail rows are disabled `Button`s (`DetailRow`) in `MetricRows`; the Divider, `LaunchAtLoginToggle` and Quit stay in `StatsApp`. CPU value is nil until two samples exist and after a zero total delta; the placeholder renders as dashes.
 
 **Verifying the label.** Run the built app in the background, then `screencapture -x -m /tmp/full.png` (main display) and crop the right end of the menubar with `sips -c 40 360 --cropOffset 0 <x> ...`. Stop only the pid you started.

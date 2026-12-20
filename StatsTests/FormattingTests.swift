@@ -82,6 +82,19 @@ struct FormattingTests {
         #expect(Format.memoryDetail(usage) == "Memory: 8.0 GB of 16 GB")
     }
 
+    @Test("Disk detail row shows free of total in decimal units, like Finder")
+    func diskDetail() throws {
+        let usage = try #require(DiskUsage(totalBytes: 494_384_795_648, availableBytes: 245_812_000_000))
+        #expect(Format.diskDetail(usage) == "Disk: 245.8 GB free of 494.4 GB")
+        #expect(Format.diskDetail(nil) == "Disk: \u{2012}\u{2012}")
+    }
+
+    @Test("Disk detail switches to TB at 1000 GB")
+    func diskDetailTerabytes() throws {
+        let usage = try #require(DiskUsage(totalBytes: 2_000_000_000_000, availableBytes: 1_234_000_000_000))
+        #expect(Format.diskDetail(usage) == "Disk: 1.2 TB free of 2.0 TB")
+    }
+
     @Test("CPU detail split always adds up to the shown total")
     func cpuDetailSplitAddsUp() {
         let usage = CPUUsage(percent: 24, userPercent: 15.5, systemPercent: 8.5)

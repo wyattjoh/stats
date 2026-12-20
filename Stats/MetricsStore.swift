@@ -13,12 +13,18 @@ final class MetricsStore {
     /// Latest memory usage; nil until the first successful read, and the last value is kept if a later read fails.
     private(set) var memory: MemoryUsage?
 
+    /// Latest boot volume usage; nil until the first successful read.
+    private(set) var disk: DiskUsage?
+
     @ObservationIgnored private var previousCPUTicks: CPUTicks?
     @ObservationIgnored private var timer: Timer?
+    @ObservationIgnored private var diskTimer: Timer?
 
-    /// Shared cadence for CPU, memory and network. Disk will use its own slower timer.
+    /// Shared cadence for CPU, memory and network. Disk uses its own slower timer.
     static let interval: TimeInterval = 5
     static let tolerance: TimeInterval = 1
+    static let diskInterval: TimeInterval = 60
+    static let diskTolerance: TimeInterval = 5
 
     /// Samples once immediately, then every `interval` seconds. Safe to call more than once.
     func start() {
@@ -31,6 +37,14 @@ final class MetricsStore {
         // .common keeps the timer firing while the menu is open (event-tracking run loop mode).
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer
+
+        sampleDisk()
+        let diskTimer = Timer(timeInterval: Self.diskInterval, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.sampleDisk() }
+        }
+        diskTimer.tolerance = Self.diskTolerance
+        RunLoop.main.add(diskTimer, forMode: .common)
+        self.diskTimer = diskTimer
     }
 
     /// One shared sampling pass. Each metric's `sample<Metric>()` is called from here.
@@ -48,5 +62,11 @@ final class MetricsStore {
     private func sampleMemory() {
         guard let snapshot = MemoryReader.read() else { return }
         memory = MemoryUsage(snapshot)
+    }
+
+    /// Runs on its own 60 s timer, not from `sample()`.
+    private func sampleDisk() {
+        guard let capacity = DiskReader.read() else { return }
+        disk = DiskUsage(totalBytes: capacity.total, availableBytes: capacity.available)
     }
 }

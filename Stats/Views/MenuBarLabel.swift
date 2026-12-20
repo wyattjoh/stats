@@ -21,6 +21,7 @@ struct MenuBarLabel: View {
         [
             LabelField(symbol: "cpu", value: Format.percentField(store.cpu?.percent)),
             LabelField(symbol: "memorychip", value: Format.percentField(store.memory?.percent)),
+            LabelField(symbol: "internaldrive", value: Format.percentField(store.disk?.percent)),
         ]
     }
 

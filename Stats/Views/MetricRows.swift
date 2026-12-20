@@ -8,6 +8,7 @@ struct MetricRows: View {
     var body: some View {
         DetailRow(Format.cpuDetail(store.cpu))
         DetailRow(Format.memoryDetail(store.memory))
+        DetailRow(Format.diskDetail(store.disk))
     }
 }
 

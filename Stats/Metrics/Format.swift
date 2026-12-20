@@ -40,6 +40,18 @@ enum Format {
         String(format: "%.\(decimals)f", Double(bytes) / Double(1 << 30))
     }
 
+    /// Disk detail row: free of total in decimal units (powers of 1000, as Finder reports), or dashes.
+    static func diskDetail(_ usage: DiskUsage?) -> String {
+        guard let usage else { return "Disk: \(dash)\(dash)" }
+        return "Disk: \(decimalSize(usage.freeBytes)) free of \(decimalSize(usage.totalBytes))"
+    }
+
+    private static func decimalSize(_ bytes: UInt64) -> String {
+        let gigabytes = Double(bytes) / 1_000_000_000
+        if gigabytes >= 1000 { return String(format: "%.1f TB", gigabytes / 1000) }
+        return String(format: "%.1f GB", gigabytes)
+    }
+
     private static func wholeNumber(_ percent: Double) -> Int {
         Int(min(max(percent, 0), 100).rounded())
     }

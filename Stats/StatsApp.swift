@@ -5,6 +5,8 @@ import SwiftUI
 struct StatsApp: App {
     var body: some Scene {
         MenuBarExtra {
+            Divider()
+            LaunchAtLoginToggle()
             Button("Quit") {
                 NSApplication.shared.terminate(nil)
             }

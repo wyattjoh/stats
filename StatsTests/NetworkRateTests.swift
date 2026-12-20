@@ -80,7 +80,7 @@ struct NetworkRateTests {
 
     @Test("the first reading after coming back online is a placeholder, not a spike")
     func backOnline() {
-        // The store clears its baseline while offline, so the next sample has no previous counters.
+        // `NetworkSampling` clears the baseline counters while offline, so the next sample has no previous counters.
         #expect(
             NetworkReading.between(nil, counters(rx: 9_999_999, tx: 9_999_999), elapsed: 30)
                 == .measuring(interface: "en0"))
@@ -90,10 +90,10 @@ struct NetworkRateTests {
     func accessors() {
         let active = NetworkReading.rate(
             NetworkRate(interface: "en0", receivedPerSecond: 7, sentPerSecond: 3))
-        #expect(active.receivedPerSecond == 7)
-        #expect(active.sentPerSecond == 3)
-        #expect(NetworkReading.offline.receivedPerSecond == nil)
-        #expect(NetworkReading.measuring(interface: "en0").sentPerSecond == nil)
+        #expect(active.rate?.receivedPerSecond == 7)
+        #expect(active.rate?.sentPerSecond == 3)
+        #expect(NetworkReading.offline.rate == nil)
+        #expect(NetworkReading.measuring(interface: "en0").rate == nil)
     }
 }
 
@@ -102,18 +102,18 @@ struct NetworkInterfaceTests {
     @Test("the first available interface of a satisfied path is measured")
     func firstAvailable() {
         #expect(
-            NetworkInterface.measured(isSatisfied: true, availableNames: ["utun4", "en0"])
+            NetworkInterface.toMeasure(isSatisfied: true, availableNames: ["utun4", "en0"])
                 == "utun4")
-        #expect(NetworkInterface.measured(isSatisfied: true, availableNames: ["en0"]) == "en0")
+        #expect(NetworkInterface.toMeasure(isSatisfied: true, availableNames: ["en0"]) == "en0")
     }
 
     @Test("an unsatisfied path is offline even if interfaces are listed")
     func unsatisfied() {
-        #expect(NetworkInterface.measured(isSatisfied: false, availableNames: ["en0"]) == nil)
+        #expect(NetworkInterface.toMeasure(isSatisfied: false, availableNames: ["en0"]) == nil)
     }
 
     @Test("a satisfied path with no interfaces is offline")
     func noInterfaces() {
-        #expect(NetworkInterface.measured(isSatisfied: true, availableNames: []) == nil)
+        #expect(NetworkInterface.toMeasure(isSatisfied: true, availableNames: []) == nil)
     }
 }

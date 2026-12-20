@@ -6,28 +6,28 @@ import os
 /// `onChange` runs on the monitor's queue for the first report and whenever the measured
 /// interface name changes.
 final class NetworkPathMonitor: Sendable {
-    private struct State {
+    struct State {
+        /// False until the monitor has delivered its first path; `interface` is meaningless before that.
         var hasReported = false
+        /// The measured interface, or nil while offline.
         var interface: String?
     }
 
     private let monitor = NWPathMonitor()
     private let state = OSAllocatedUnfairLock(initialState: State())
 
-    /// False until the monitor has delivered its first path; `interface` is meaningless before that.
-    var hasReported: Bool { state.withLock { $0.hasReported } }
-
-    /// The measured interface, or nil while offline.
-    var interface: String? { state.withLock { $0.interface } }
+    /// The state at one instant, read under a single lock.
+    var current: State { state.withLock { $0 } }
 
     init(onChange: @escaping @Sendable () -> Void) {
         monitor.pathUpdateHandler = { [state] path in
-            let name = NetworkInterface.measured(
+            let name = NetworkInterface.toMeasure(
                 isSatisfied: path.status == .satisfied,
                 availableNames: path.availableInterfaces.map(\.name))
             let changed = state.withLock { current -> Bool in
-                defer { current = State(hasReported: true, interface: name) }
-                return !current.hasReported || current.interface != name
+                let changed = !current.hasReported || current.interface != name
+                current = State(hasReported: true, interface: name)
+                return changed
             }
             if changed { onChange() }
         }

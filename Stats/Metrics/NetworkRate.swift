@@ -22,14 +22,10 @@ enum NetworkReading: Equatable, Sendable {
     case measuring(interface: String?)
     case rate(NetworkRate)
 
-    var receivedPerSecond: Double? {
+    /// The rate, only for an active reading.
+    var rate: NetworkRate? {
         guard case .rate(let rate) = self else { return nil }
-        return rate.receivedPerSecond
-    }
-
-    var sentPerSecond: Double? {
-        guard case .rate(let rate) = self else { return nil }
-        return rate.sentPerSecond
+        return rate
     }
 
     /// Diffs two consecutive samples taken `elapsed` seconds apart on a monotonic clock.
@@ -57,7 +53,7 @@ enum NetworkReading: Equatable, Sendable {
 enum NetworkInterface {
     /// The interface to measure: the first available interface of a satisfied path.
     /// An unsatisfied path, or one with no interfaces, is offline (nil).
-    static func measured(isSatisfied: Bool, availableNames: [String]) -> String? {
+    static func toMeasure(isSatisfied: Bool, availableNames: [String]) -> String? {
         guard isSatisfied else { return nil }
         return availableNames.first
     }

@@ -5,6 +5,8 @@ import SwiftUI
 private struct LabelField: Identifiable {
     let symbol: String
     let value: String
+    /// Drawn after `value` in a monospaced face, so letters of different widths (K, M, G) keep the field width.
+    var unit = ""
     var id: String { symbol }
 }
 
@@ -22,12 +24,19 @@ struct MenuBarLabel: View {
             LabelField(symbol: "cpu", value: Format.percentField(store.cpu?.percent)),
             LabelField(symbol: "memorychip", value: Format.percentField(store.memory?.percent)),
             LabelField(symbol: "internaldrive", value: Format.percentField(store.disk?.percent)),
+            rateField(symbol: "arrow.down", store.network.receivedPerSecond),
+            rateField(symbol: "arrow.up", store.network.sentPerSecond),
         ]
+    }
+
+    private func rateField(symbol: String, _ bytesPerSecond: Double?) -> LabelField {
+        let parts = Format.rateParts(bytesPerSecond)
+        return LabelField(symbol: symbol, value: parts.number, unit: parts.unit)
     }
 
     var body: some View {
         Image(nsImage: Self.render(fields))
-            .accessibilityLabel(fields.map(\.value).joined(separator: ", "))
+            .accessibilityLabel(fields.map { $0.value + $0.unit }.joined(separator: ", "))
     }
 
     private static func render(_ fields: [LabelField]) -> NSImage {
@@ -49,7 +58,12 @@ private struct LabelContent: View {
             ForEach(fields) { field in
                 HStack(spacing: 3) {
                     Image(systemName: field.symbol)
-                    Text(field.value).monospacedDigit()
+                    HStack(spacing: 0) {
+                        Text(field.value).monospacedDigit()
+                        if !field.unit.isEmpty {
+                            Text(field.unit).fontDesign(.monospaced)
+                        }
+                    }
                 }
             }
         }

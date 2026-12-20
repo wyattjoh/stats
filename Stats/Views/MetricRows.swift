@@ -9,6 +9,7 @@ struct MetricRows: View {
         DetailRow(Format.cpuDetail(store.cpu))
         DetailRow(Format.memoryDetail(store.memory))
         DetailRow(Format.diskDetail(store.disk))
+        DetailRow(Format.networkDetail(store.network))
     }
 }
 

@@ -63,11 +63,14 @@ private struct LabelContent: View {
     let rates: [LabelField]
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 6) {
             ForEach(percents) { field in
                 HStack(spacing: 1) {
                     StackedTitle(text: field.title)
-                    Text(field.value).monospacedDigit()
+                    // Left-align the number against the title; the padding slack falls after the "%".
+                    Text(field.value).monospacedDigit().hidden().overlay(alignment: .leading) {
+                        Text(String(field.value.drop { String($0) == Format.figureSpace })).monospacedDigit().fixedSize()
+                    }
                 }
             }
             VStack(alignment: .trailing, spacing: 0) {
@@ -77,7 +80,7 @@ private struct LabelContent: View {
                         Text(field.value).monospacedDigit()
                         Text(field.unit).fontDesign(.monospaced)
                     }
-                    .frame(height: StackedTitle.letterHeight * 1.5)
+                    .frame(height: 10.5)
                 }
             }
             .font(.system(size: 9, weight: .medium))
@@ -93,15 +96,16 @@ private struct LabelContent: View {
 private struct StackedTitle: View {
     let text: String
 
-    static let letterHeight: CGFloat = 7
+    /// Just over the 6.5 pt bold cap height (about 4.6 pt), so letters sit close without touching.
+    private static let letterHeight: CGFloat = 5.5
 
     var body: some View {
         VStack(spacing: 0) {
             ForEach(Array(text.enumerated()), id: \.offset) { _, letter in
                 Text(String(letter))
-                    .font(.system(size: 7.5, weight: .bold))
+                    .font(.system(size: 6.5, weight: .bold))
                     .fixedSize()
-                    .frame(width: 7, height: Self.letterHeight)
+                    .frame(height: Self.letterHeight)
             }
         }
     }

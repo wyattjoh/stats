@@ -19,3 +19,25 @@ Tools are pinned in `mise.toml` (XcodeGen 2.49.1); run `mise install` first on a
 - Tests are Swift Testing (`import Testing`, `@Test`, `#expect`). Test pure functions with fixed inputs; readers and SwiftUI are not unit tested.
 - Launch at Login (`Stats/LaunchAtLogin.swift`) wraps `SMAppService.mainApp`; the toggle re-reads the service status whenever a menu starts tracking (`NSMenu.didBeginTrackingNotification`) and after each register/unregister, never caching. Do not call `register()` from tests or ad-hoc runs on a dev machine. Ad-hoc signing gives every rebuild a new code identity, so macOS may drop the login item or re-prompt for it after a rebuild; re-enable it in System Settings > General > Login Items, or sign with a development team to fix it.
 - `build/` (derived data), `.scratch/` and `.claude/worktrees/` are gitignored.
+
+## Metrics architecture (set by the CPU ticket; later metrics follow it)
+
+- `Stats/Metrics/`: pure value types and functions (snapshot in, display value out, e.g. `CPUTicks` -> `CPUUsage.between`) plus `Format` (all display formatting). Unit tested with fixed inputs. No system calls.
+- `Stats/Readers/`: thin readers that make one system call and return a raw snapshot (e.g. `CPUReader.read() -> CPUTicks?`). No arithmetic beyond unpacking; not unit tested.
+- `Stats/MetricsStore.swift`: the one `@Observable @MainActor` store. It owns the shared 5 s timer (1 s tolerance, `.common` run loop mode so it keeps firing while the menu is open) and samples once at launch. Keep previous raw snapshots as `@ObservationIgnored` state and publish only the latest display value per metric.
+- `Stats/Views/`: `MenuBarLabel` (inline fields) and `MetricRows` (menu detail rows).
+
+**Adding a metric** is four small additions:
+1. Pure type + function in `Stats/Metrics/` with tests; formatting in `Format` with tests.
+2. Reader in `Stats/Readers/`.
+3. A property and a `sample<Metric>()` in `MetricsStore`, called from `sample()` (disk gets its own 60 s timer instead).
+4. One `LabelField(symbol:value:)` in `MenuBarLabel.fields` (menubar order) and one `DetailRow` in `MetricRows`.
+
+**Label rendering (settled).** Interpolating `Image(systemName:)` into a `Text` inside a `MenuBarExtra` label does not work: the status item shows only the text and drops the symbol. The label therefore renders its content with `ImageRenderer` into a template `NSImage` (black foreground, `isTemplate = true`, so the system tints it). Rules:
+- Read store values in `MenuBarLabel.body` (the `fields` property) and pass plain strings to the rendered views; reads made inside `ImageRenderer` content are not observed and the label would never refresh.
+- Values are fixed-width strings from `Format`: padding is U+2007 FIGURE SPACE and the placeholder is U+2012 FIGURE DASH, both digit-width under `.monospacedDigit()`. Never pad with a normal space or hyphen.
+- Fields are separated by an HStack gap; don't add per-field widths, the strings already fix the width.
+
+**Menu rows.** Detail rows are disabled `Button`s (`DetailRow`) in `MetricRows`; the Divider, Launch at Login toggle and Quit stay in `StatsApp`. CPU value is nil until two samples exist and after a zero total delta; the placeholder renders as dashes.
+
+**Verifying the label.** Run the built app in the background, then `screencapture -x -m /tmp/full.png` (main display) and crop the right end of the menubar with `sips -c 40 360 --cropOffset 0 <x> ...`. Stop only the pid you started.

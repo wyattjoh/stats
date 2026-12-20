@@ -1,0 +1,57 @@
+import AppKit
+import SwiftUI
+
+/// One inline field: an SF Symbol name and its already-formatted, fixed-width value.
+private struct LabelField: Identifiable {
+    let symbol: String
+    let value: String
+    var id: String { symbol }
+}
+
+/// The menubar item. `MenuBarExtra` labels drop SF Symbol images interpolated into `Text` (only the
+/// text shows), so the label content is drawn with `ImageRenderer` into a template `NSImage`.
+/// The system tints a template image for light and dark menubars.
+///
+/// Adding a metric means adding one `LabelField` to `fields`, in menubar order. Read the store
+/// here, not inside the rendered views: only reads made during this body make the label refresh.
+struct MenuBarLabel: View {
+    let store: MetricsStore
+
+    private var fields: [LabelField] {
+        [
+            LabelField(symbol: "cpu", value: Format.percentField(store.cpu?.percent))
+        ]
+    }
+
+    var body: some View {
+        Image(nsImage: Self.render(fields))
+    }
+
+    private static func render(_ fields: [LabelField]) -> NSImage {
+        let renderer = ImageRenderer(content: LabelContent(fields: fields))
+        renderer.scale = NSScreen.main?.backingScaleFactor ?? 2
+        let image = renderer.nsImage ?? NSImage()
+        image.isTemplate = true
+        return image
+    }
+}
+
+/// Every inline field in order, separated by a fixed gap. Each value is a fixed-width string,
+/// so the rendered width never changes as values tick.
+private struct LabelContent: View {
+    let fields: [LabelField]
+
+    var body: some View {
+        HStack(spacing: 10) {
+            ForEach(fields) { field in
+                HStack(spacing: 3) {
+                    Image(systemName: field.symbol)
+                    Text(field.value).monospacedDigit()
+                }
+            }
+        }
+        .font(.system(size: 13, weight: .medium))
+        .foregroundStyle(.black)
+        .fixedSize()
+    }
+}

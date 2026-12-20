@@ -2,23 +2,20 @@ import Foundation
 
 /// Pure display formatting shared by every metric. No system calls, no state.
 enum Format {
-    /// Digit-width stand-ins so fields keep a fixed width under monospaced digits.
-    static let figureSpace = "\u{2007}"
-    static let dash = "\u{2012}"  // FIGURE DASH
+    /// Digit-width placeholder character (FIGURE DASH), so dashes line up under monospaced digits.
+    static let dash = "\u{2012}"
 
     /// Detail row value while a metric has no reading.
     static let detailPlaceholder = dash + dash
 
-    /// Fixed-width inline percentage: whole number padded to three characters plus "%".
-    /// A nil value renders dashes at the same width.
-    static func percentField(_ percent: Double?) -> String {
-        guard let percent else { return String(repeating: dash, count: 3) + "%" }
-        return pad(String(wholeNumber(percent)), to: 3) + "%"
-    }
+    /// The widest inline percentage. The label sizes each percentage slot with it, so the item
+    /// width never changes as values tick.
+    static let percentTemplate = "100%"
 
-    /// Left-pads `text` with figure spaces to `count` characters.
-    static func pad(_ text: String, to count: Int) -> String {
-        String(repeating: figureSpace, count: max(0, count - text.count)) + text
+    /// Inline percentage: a whole number plus "%", or dashes while there is no reading.
+    static func percent(_ percent: Double?) -> String {
+        guard let percent else { return detailPlaceholder + "%" }
+        return "\(wholeNumber(percent))%"
     }
 
     /// CPU detail row: total with the user and system split, or dashes before two samples exist.

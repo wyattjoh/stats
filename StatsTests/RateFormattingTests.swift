@@ -5,110 +5,74 @@ import Testing
 
 @Suite("Rate formatting")
 struct RateFormattingTests {
-    private let space = "\u{2007}"
     private let dash = "\u{2012}"
-    private let punctuation = "\u{2008}"
-    /// The inline field as drawn: the number followed by its unit.
-    private func rateField(_ bytesPerSecond: Double?) -> String {
-        let parts = Format.rateParts(bytesPerSecond)
-        return parts.number + parts.unit
-    }
 
     private let kilo = 1024.0
     private let mega = 1024.0 * 1024
     private let giga = 1024.0 * 1024 * 1024
 
-    @Test("bytes are whole numbers padded to three digits")
-    func bytes() {
-        #expect(rateField(0) == "\(space)\(space)0\(punctuation) B/s")
-        #expect(rateField(42) == "\(space)42\(punctuation) B/s")
-        #expect(rateField(512) == "512\(punctuation) B/s")
-        #expect(rateField(999.4) == "999\(punctuation) B/s")
-    }
-
-    @Test("the B to KB boundary switches to one decimal and never shows four digits")
-    func byteKiloBoundary() {
-        #expect(rateField(999.5) == "\(space)1.0KB/s")
-        #expect(rateField(1023) == "\(space)1.0KB/s")
-        #expect(rateField(1024) == "\(space)1.0KB/s")
-    }
-
-    @Test("kilobytes use one decimal below 100 and whole numbers above")
+    @Test("kilobytes are whole numbers, and anything under 1 K rounds to it")
     func kilobytes() {
-        #expect(rateField(1.5 * kilo) == "\(space)1.5KB/s")
-        #expect(rateField(42 * kilo) == "42.0KB/s")
-        #expect(rateField(99.96 * kilo) == "100\(punctuation)KB/s")
-        #expect(rateField(512 * kilo) == "512\(punctuation)KB/s")
+        #expect(Format.rate(0) == "0K")
+        #expect(Format.rate(400) == "0K")
+        #expect(Format.rate(600) == "1K")
+        #expect(Format.rate(41.5 * kilo) == "42K")
+        #expect(Format.rate(512 * kilo) == "512K")
+        #expect(Format.rate(999.4 * kilo) == "999K")
     }
 
-    @Test("the KB to MB boundary switches unit")
+    @Test("the K to M boundary switches unit and never shows four digits")
     func kiloMegaBoundary() {
-        #expect(rateField(999.4 * kilo) == "999\(punctuation)KB/s")
-        #expect(rateField(999.5 * kilo) == "\(space)1.0MB/s")
-        #expect(rateField(1023 * kilo) == "\(space)1.0MB/s")
-        #expect(rateField(1024 * kilo) == "\(space)1.0MB/s")
+        #expect(Format.rate(999.5 * kilo) == "1.0M")
+        #expect(Format.rate(1023 * kilo) == "1.0M")
+        #expect(Format.rate(1024 * kilo) == "1.0M")
     }
 
-    @Test("megabytes use one decimal below 100 and whole numbers above")
+    @Test("megabytes use one decimal below 10 and whole numbers above")
     func megabytes() {
-        #expect(rateField(1.5 * mega) == "\(space)1.5MB/s")
-        #expect(rateField(12.34 * mega) == "12.3MB/s")
-        #expect(rateField(99.94 * mega) == "99.9MB/s")
-        #expect(rateField(99.96 * mega) == "100\(punctuation)MB/s")
-        #expect(rateField(512 * mega) == "512\(punctuation)MB/s")
+        #expect(Format.rate(1.5 * mega) == "1.5M")
+        #expect(Format.rate(9.94 * mega) == "9.9M")
+        #expect(Format.rate(9.96 * mega) == "10M")
+        #expect(Format.rate(12.34 * mega) == "12M")
+        #expect(Format.rate(512 * mega) == "512M")
     }
 
-    @Test("the MB to GB boundary switches unit")
+    @Test("the M to G boundary switches unit")
     func megaGigaBoundary() {
-        #expect(rateField(999.4 * mega) == "999\(punctuation)MB/s")
-        #expect(rateField(1023 * mega) == "\(space)1.0GB/s")
-        #expect(rateField(2.5 * giga) == "\(space)2.5GB/s")
+        #expect(Format.rate(999.4 * mega) == "999M")
+        #expect(Format.rate(1023 * mega) == "1.0G")
+        #expect(Format.rate(2.5 * giga) == "2.5G")
     }
 
     @Test("gigabytes cap at three digits")
     func gigabyteCap() {
-        #expect(rateField(500 * giga) == "500\(punctuation)GB/s")
-        #expect(rateField(5000 * giga) == "999\(punctuation)GB/s")
+        #expect(Format.rate(500 * giga) == "500G")
+        #expect(Format.rate(5000 * giga) == "999G")
     }
 
     @Test("negative input clamps to zero")
     func negative() {
-        #expect(rateField(-5) == rateField(0))
+        #expect(Format.rate(-5) == "0K")
     }
 
-    @Test("a missing value renders dashes at the same width")
+    @Test("a missing value renders dashes")
     func placeholder() {
-        #expect(rateField(nil) == "\(dash)\(dash)\(dash)\(punctuation) B/s")
+        #expect(Format.rate(nil) == "\(dash)\(dash)")
     }
 
-    private var inputs: [Double?] {
-        [
-            nil, -1, 0, 1, 512, 999.4, 999.5, 1023, 1024, 1.5 * kilo, 41.5 * kilo, 512 * kilo, 999.4 * kilo, 999.5 * kilo,
-            1000 * kilo, 1023 * kilo, 1024 * kilo, 1.5 * mega, 12.34 * mega, 99.94 * mega,
-            99.96 * mega, 512 * mega, 999.4 * mega, 1023 * mega, 2.5 * giga, 99.96 * giga,
-            500 * giga, 5000 * giga,
+    @Test("no input renders wider than the template that sizes the menubar slot")
+    func fitsTemplate() {
+        let inputs: [Double?] = [
+            nil, -1, 0, 600, 41.5 * kilo, 512 * kilo, 888 * kilo, 999.4 * kilo, 999.5 * kilo,
+            1.5 * mega, 8.8 * mega, 9.96 * mega, 88 * mega, 512 * mega, 888 * mega, 999.4 * mega,
+            1023 * mega, 8.8 * giga, 500 * giga, 5000 * giga,
         ]
-    }
-
-    @Test("every input produces the same character count")
-    func fixedCharacterCount() {
-        #expect(Set(inputs.map { rateField($0).count }) == [8])
-    }
-
-    @Test("every input renders at the same point width as the menubar label draws it")
-    func fixedRenderedWidth() {
-        // Mirrors MenuBarLabel: the number in monospaced digits, the unit in a monospaced face.
-        let number = NSFont.monospacedDigitSystemFont(ofSize: 13, weight: .medium)
-        let unit = NSFont.monospacedSystemFont(ofSize: 13, weight: .medium)
-        func width(_ text: String, _ font: NSFont) -> CGFloat {
+        let font = NSFont.monospacedDigitSystemFont(ofSize: 8.5, weight: .semibold)  // matches MenuBarLabel
+        func width(_ text: String) -> CGFloat {
             NSAttributedString(string: text, attributes: [.font: font]).size().width
         }
-        let widths = inputs.map { input -> CGFloat in
-            let parts = Format.rateParts(input)
-            return width(parts.number, number) + width(parts.unit, unit)
-        }
-        let spread = (widths.max() ?? 0) - (widths.min() ?? 0)
-        #expect(spread < 0.01)
+        let limit = width(Format.rateTemplate)
+        #expect(inputs.allSatisfy { width(Format.rate($0)) <= limit })
     }
 
     @Test("detail rates use full units")

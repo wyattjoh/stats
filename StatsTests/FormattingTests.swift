@@ -5,52 +5,44 @@ import Testing
 
 @Suite("Percent formatting")
 struct FormattingTests {
-    private let figureSpace = "\u{2007}"
     private let figureDash = "\u{2012}"
 
-    @Test("pads whole percentages to three characters plus the percent sign")
-    func padding() {
-        #expect(Format.percentField(0) == "\(figureSpace)\(figureSpace)0%")
-        #expect(Format.percentField(9) == "\(figureSpace)\(figureSpace)9%")
-        #expect(Format.percentField(10) == "\(figureSpace)10%")
-        #expect(Format.percentField(100) == "100%")
+    @Test("shows whole percentages with the percent sign")
+    func wholeNumbers() {
+        #expect(Format.percent(0) == "0%")
+        #expect(Format.percent(9) == "9%")
+        #expect(Format.percent(10) == "10%")
+        #expect(Format.percent(100) == "100%")
     }
 
     @Test("rounds to the nearest whole number, half up, so 99.5% shows as 100%")
     func rounding() {
-        #expect(Format.percentField(99.5) == "100%")
-        #expect(Format.percentField(99.49) == "\(figureSpace)99%")
-        #expect(Format.percentField(0.4) == "\(figureSpace)\(figureSpace)0%")
-        #expect(Format.percentField(0.5) == "\(figureSpace)\(figureSpace)1%")
+        #expect(Format.percent(99.5) == "100%")
+        #expect(Format.percent(99.49) == "99%")
+        #expect(Format.percent(0.4) == "0%")
+        #expect(Format.percent(0.5) == "1%")
     }
 
     @Test("clamps out-of-range input")
     func clamping() {
-        #expect(Format.percentField(-3) == "\(figureSpace)\(figureSpace)0%")
-        #expect(Format.percentField(250) == "100%")
+        #expect(Format.percent(-3) == "0%")
+        #expect(Format.percent(250) == "100%")
     }
 
-    @Test("a missing value renders dashes at the same width")
+    @Test("a missing value renders dashes")
     func placeholder() {
-        #expect(Format.percentField(nil) == "\(figureDash)\(figureDash)\(figureDash)%")
+        #expect(Format.percent(nil) == "\(figureDash)\(figureDash)%")
     }
 
-    @Test("every input produces the same character count")
-    func fixedCharacterCount() {
-        let inputs: [Double?] = [nil, 0, 0.4, 9, 9.5, 10, 55.5, 99, 99.5, 100, -1, 1000]
-        let widths = Set(inputs.map { Format.percentField($0).count })
-        #expect(widths == [4])
-    }
-
-    @Test("every input renders at the same point width in the menubar font")
-    func fixedRenderedWidth() {
-        let inputs: [Double?] = [nil, 0, 9, 10, 88, 100]
-        let widths = Set(inputs.map { renderedWidth(of: Format.percentField($0)) })
-        #expect(widths.count == 1)
+    @Test("no input renders wider than the template that sizes the menubar slot")
+    func fitsTemplate() {
+        let inputs: [Double?] = [nil, 0, 0.4, 9, 9.5, 10, 55.5, 88, 99, 99.5, 100, -1, 1000]
+        let limit = renderedWidth(of: Format.percentTemplate)
+        #expect(inputs.allSatisfy { renderedWidth(of: Format.percent($0)) <= limit })
     }
 
     private func renderedWidth(of text: String) -> CGFloat {
-        let font = NSFont.monospacedDigitSystemFont(ofSize: 13, weight: .medium)  // matches MenuBarLabel
+        let font = NSFont.monospacedDigitSystemFont(ofSize: 11, weight: .semibold)  // matches MenuBarLabel
         return NSAttributedString(string: text, attributes: [.font: font]).size().width
     }
 

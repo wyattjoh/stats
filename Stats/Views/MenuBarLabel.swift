@@ -1,12 +1,10 @@
 import AppKit
 import SwiftUI
 
-/// One inline value: a short text title and its already-formatted, fixed-width value.
+/// One inline value: a short text title and its already-formatted value.
 private struct LabelField: Identifiable {
     let title: String
     let value: String
-    /// Drawn after `value` in a monospaced face, so units of different widths (B/s, KB/s) keep the field width.
-    var unit = ""
     var id: String { title }
 }
 
@@ -20,23 +18,18 @@ struct MenuBarLabel: View {
 
     private var percents: [LabelField] {
         [
-            LabelField(title: "CPU", value: Format.percentField(store.cpu?.percent)),
-            LabelField(title: "MEM", value: Format.percentField(store.memory?.percent)),
-            LabelField(title: "SSD", value: Format.percentField(store.disk?.percent)),
+            LabelField(title: "CPU", value: Format.percent(store.cpu?.percent)),
+            LabelField(title: "MEM", value: Format.percent(store.memory?.percent)),
+            LabelField(title: "SSD", value: Format.percent(store.disk?.percent)),
         ]
     }
 
     /// Stacked top to bottom: upload, then download.
     private var rates: [LabelField] {
         [
-            rateField(title: "\u{2191}", store.network.rate?.sentPerSecond),
-            rateField(title: "\u{2193}", store.network.rate?.receivedPerSecond),
+            LabelField(title: "\u{2191}", value: Format.rate(store.network.rate?.sentPerSecond)),
+            LabelField(title: "\u{2193}", value: Format.rate(store.network.rate?.receivedPerSecond)),
         ]
-    }
-
-    private func rateField(title: String, _ bytesPerSecond: Double?) -> LabelField {
-        let parts = Format.rateParts(bytesPerSecond)
-        return LabelField(title: title, value: parts.number, unit: parts.unit)
     }
 
     var body: some View {
@@ -44,7 +37,7 @@ struct MenuBarLabel: View {
         let rates = rates
         Image(nsImage: Self.render(percents: percents, rates: rates))
             .accessibilityLabel(
-                (percents + rates).map { "\($0.title) \($0.value)\($0.unit)" }.joined(separator: ", "))
+                (percents + rates).map { "\($0.title) \($0.value)" }.joined(separator: ", "))
     }
 
     private static func render(percents: [LabelField], rates: [LabelField]) -> NSImage {
@@ -56,57 +49,46 @@ struct MenuBarLabel: View {
     }
 }
 
-/// The percentage fields in a row, then the network rates stacked in one column. Each value is a
-/// fixed-width string, so the rendered width never changes as values tick.
+/// A small title over each percentage, then upload over download. Everything is left-aligned, and
+/// every value sits in a `Slot`, so the rendered width never changes as values tick.
 private struct LabelContent: View {
     let percents: [LabelField]
     let rates: [LabelField]
 
     var body: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 5) {
             ForEach(percents) { field in
-                HStack(spacing: 1) {
-                    StackedTitle(text: field.title)
-                    // Left-align the number against the title; the padding slack falls after the "%".
-                    Text(field.value).monospacedDigit().hidden().overlay(alignment: .leading) {
-                        Text(String(field.value.drop { String($0) == Format.figureSpace })).monospacedDigit().fixedSize()
-                    }
+                // Negative spacing pulls the title down onto the number's line box.
+                VStack(alignment: .leading, spacing: -3.5) {
+                    Text(field.title).font(.system(size: 8, weight: .heavy))
+                    Slot(template: Format.percentTemplate, text: field.value)
+                        .font(.system(size: 11, weight: .semibold))
                 }
             }
-            VStack(alignment: .trailing, spacing: 0) {
+            VStack(alignment: .leading, spacing: 0) {
                 ForEach(rates) { field in
                     HStack(spacing: 1) {
                         Text(field.title)
-                        Text(field.value).monospacedDigit()
-                        Text(field.unit).fontDesign(.monospaced)
+                        Slot(template: Format.rateTemplate, text: field.value)
                     }
-                    .frame(height: 10.5)
+                    .frame(height: 10)
                 }
             }
-            .font(.system(size: 9, weight: .medium))
+            .font(.system(size: 8.5, weight: .semibold))
         }
-        .font(.system(size: 13, weight: .medium))
         .foregroundStyle(.black)
         .fixedSize()
     }
 }
 
-/// A small title with its letters upright and stacked, reading top to bottom. Each letter gets a
-/// fixed cell so every title is the same size and three letters fit the menubar height.
-private struct StackedTitle: View {
+/// A fixed-width value: sized by a hidden template (the widest value), with the text left-aligned in it.
+private struct Slot: View {
+    let template: String
     let text: String
 
-    /// Just over the 7 pt cap height (about 4.9 pt), so letters sit close without touching.
-    private static let letterHeight: CGFloat = 5.75
-
     var body: some View {
-        VStack(spacing: 0) {
-            ForEach(Array(text.enumerated()), id: \.offset) { _, letter in
-                Text(String(letter))
-                    .font(.system(size: 7, weight: .black))
-                    .fixedSize()
-                    .frame(height: Self.letterHeight)
-            }
+        Text(template).monospacedDigit().hidden().overlay(alignment: .leading) {
+            Text(text).monospacedDigit().fixedSize()
         }
     }
 }

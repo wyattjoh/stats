@@ -2,21 +2,18 @@ import Foundation
 
 /// Network rate formatting. Rates are bytes per second, scaled in powers of 1024.
 extension Format {
-    /// Inline rate field, split so the view can draw the unit in a monospaced face.
-    ///
-    /// `number` is always 4 characters and `unit` 4 (B/s is padded), so every value has the same width:
-    /// - B/s is a whole number; KB/s, MB/s and GB/s use one decimal below 100 and a whole number above.
-    /// - A value is shown in the next unit as soon as it would round to 1000 or more, so a number
-    ///   never needs a fourth digit (1023 KB/s shows as 1.0 MB/s).
-    /// - A whole number is three digits plus U+2008 PUNCTUATION SPACE, which is as wide as the
-    ///   decimal point in "12.3", so whole and decimal forms render at the same width.
-    /// A nil value renders dashes at the same width.
-    static func rateParts(_ bytesPerSecond: Double?) -> (number: String, unit: String) {
-        guard let bytesPerSecond else {
-            return (String(repeating: dash, count: 3) + punctuationSpace, rateUnits[0])
-        }
+    /// The widest inline rate. The label sizes each rate slot with it, so the item width never
+    /// changes as values tick.
+    static let rateTemplate = "999M"
 
-        var value = max(bytesPerSecond, 0)
+    /// Inline rate with a one-letter unit, at most four characters: K is a whole number, M and G
+    /// show one decimal below 10 ("2.1M") and a whole number above ("12M"). A value moves to the
+    /// next unit as soon as it would round to 1000, so it never needs a fourth digit. Rates under
+    /// 1 K show as "0K". A nil value renders dashes.
+    static func rate(_ bytesPerSecond: Double?) -> String {
+        guard let bytesPerSecond else { return detailPlaceholder }
+
+        var value = max(bytesPerSecond, 0) / 1024
         var unit = 0
         while unit < rateUnits.count - 1, value.rounded() >= 1000 {
             value /= 1024
@@ -25,11 +22,10 @@ extension Format {
         value = min(value, 999)
 
         let roundedValue = tenths(value)
-        if unit > 0, roundedValue < 100 {
-            let digits = String(format: "%.1f", roundedValue)
-            return (pad(digits, to: 4), rateUnits[unit])
+        if unit > 0, roundedValue < 10 {
+            return String(format: "%.1f", roundedValue) + rateUnits[unit]
         }
-        return (pad(String(Int(value.rounded())), to: 3) + punctuationSpace, rateUnits[unit])
+        return String(Int(value.rounded())) + rateUnits[unit]
     }
 
     /// Full-unit rate for a menu detail row, e.g. "1.5 MB/s". Unpadded.
@@ -60,8 +56,7 @@ extension Format {
         }
     }
 
-    private static let punctuationSpace = "\u{2008}"  // as wide as a decimal point
-    private static let rateUnits = [" B/s", "KB/s", "MB/s", "GB/s"]  // equal length; drawn monospaced
+    private static let rateUnits = ["K", "M", "G"]
     private static let detailUnits = ["B", "KB", "MB", "GB"]
 
     private static func tenths(_ value: Double) -> Double {

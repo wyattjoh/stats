@@ -96,14 +96,14 @@ private struct LabelContent: View {
 private struct StackedTitle: View {
     let text: String
 
-    /// Just over the 6.5 pt bold cap height (about 4.6 pt), so letters sit close without touching.
-    private static let letterHeight: CGFloat = 5.5
+    /// Just over the 7 pt cap height (about 4.9 pt), so letters sit close without touching.
+    private static let letterHeight: CGFloat = 5.75
 
     var body: some View {
         VStack(spacing: 0) {
             ForEach(Array(text.enumerated()), id: \.offset) { _, letter in
                 Text(String(letter))
-                    .font(.system(size: 6.5, weight: .bold))
+                    .font(.system(size: 7, weight: .black))
                     .fixedSize()
                     .frame(height: Self.letterHeight)
             }

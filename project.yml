@@ -1,0 +1,58 @@
+name: Stats
+options:
+  bundleIdPrefix: com.wyattjoh
+  deploymentTarget:
+    macOS: "27.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
+    GCC_TREAT_WARNINGS_AS_ERRORS: YES
+    MACOSX_DEPLOYMENT_TARGET: "27.0"
+    LM_SKIP_METADATA_EXTRACTION: YES
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGN_IDENTITY: "-"
+    DEVELOPMENT_TEAM: ""
+targets:
+  Stats:
+    type: application
+    platform: macOS
+    sources:
+      - path: Stats
+    info:
+      path: Stats/Info.plist
+      properties:
+        CFBundleName: Stats
+        CFBundleDisplayName: Stats
+        LSUIElement: true
+        LSMinimumSystemVersion: "27.0"
+    settings:
+      base:
+        PRODUCT_NAME: Stats
+        PRODUCT_BUNDLE_IDENTIFIER: com.wyattjoh.stats
+        ENABLE_APP_SANDBOX: NO
+        ENABLE_HARDENED_RUNTIME: NO
+        GENERATE_INFOPLIST_FILE: NO
+  StatsTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: StatsTests
+    dependencies:
+      - target: Stats
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.wyattjoh.stats.tests
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  Stats:
+    build:
+      targets:
+        Stats: all
+    test:
+      targets:
+        - StatsTests
+    run:
+      config: Debug

@@ -4,6 +4,7 @@ import SwiftUI
 @main
 struct StatsApp: App {
     @State private var store: MetricsStore
+    @State private var launchAtLogin = LaunchAtLoginModel()
 
     init() {
         let store = MetricsStore()
@@ -15,7 +16,7 @@ struct StatsApp: App {
         MenuBarExtra {
             MetricRows(store: store)
             Divider()
-            LaunchAtLoginToggle()
+            LaunchAtLoginToggle(model: launchAtLogin)
             Button("Quit") {
                 NSApplication.shared.terminate(nil)
             }

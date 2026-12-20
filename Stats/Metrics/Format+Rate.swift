@@ -13,7 +13,7 @@ extension Format {
     /// A nil value renders dashes at the same width.
     static func rateParts(_ bytesPerSecond: Double?) -> (number: String, unit: String) {
         guard let bytesPerSecond else {
-            return (String(repeating: dash, count: 3) + punctuation, dash)
+            return (String(repeating: dash, count: 3) + punctuationSpace, dash)
         }
 
         var value = max(bytesPerSecond, 0) / 1024
@@ -24,18 +24,12 @@ extension Format {
         }
         value = min(value, 999)
 
-        let tenths = (value * 10).rounded() / 10
-        if unit > 0, tenths < 100 {
-            let digits = String(format: "%.1f", tenths)
+        let roundedValue = tenths(value)
+        if unit > 0, roundedValue < 100 {
+            let digits = String(format: "%.1f", roundedValue)
             return (pad(digits, to: 4), rateUnits[unit])
         }
-        return (pad(String(Int(value.rounded())), to: 3) + punctuation, rateUnits[unit])
-    }
-
-    /// Fixed-width inline rate: the number followed by its unit letter.
-    static func rateField(_ bytesPerSecond: Double?) -> String {
-        let parts = rateParts(bytesPerSecond)
-        return parts.number + parts.unit
+        return (pad(String(Int(value.rounded())), to: 3) + punctuationSpace, rateUnits[unit])
     }
 
     /// Full-unit rate for a menu detail row, e.g. "1.5 MB/s". Unpadded.
@@ -57,8 +51,8 @@ extension Format {
         case .offline:
             return "Network: Offline"
         case .measuring(let interface):
-            guard let interface else { return "Network: \(dash)\(dash)" }
-            return "Network: \(interface) \u{2193} \(dash)\(dash) \u{2191} \(dash)\(dash)"
+            guard let interface else { return "Network: \(detailPlaceholder)" }
+            return "Network: \(interface) \u{2193} \(detailPlaceholder) \u{2191} \(detailPlaceholder)"
         case .rate(let rate):
             let down = rateDetail(rate.receivedPerSecond)
             let up = rateDetail(rate.sentPerSecond)
@@ -66,15 +60,15 @@ extension Format {
         }
     }
 
-    private static let punctuation = "\u{2008}"  // PUNCTUATION SPACE: as wide as a decimal point
+    private static let punctuationSpace = "\u{2008}"  // as wide as a decimal point
     private static let rateUnits = ["K", "M", "G"]
     private static let detailUnits = ["B", "KB", "MB", "GB"]
 
-    private static func pad(_ text: String, to count: Int) -> String {
-        String(repeating: padding, count: max(0, count - text.count)) + text
+    private static func tenths(_ value: Double) -> Double {
+        (value * 10).rounded() / 10
     }
 
     private static func roundedDetail(_ value: Double, unit: Int) -> Double {
-        unit == 0 ? value.rounded() : (value * 10).rounded() / 10
+        unit == 0 ? value.rounded() : tenths(value)
     }
 }

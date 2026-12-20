@@ -10,7 +10,6 @@ settings:
     SWIFT_STRICT_CONCURRENCY: complete
     SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
     GCC_TREAT_WARNINGS_AS_ERRORS: YES
-    MACOSX_DEPLOYMENT_TARGET: "27.0"
     LM_SKIP_METADATA_EXTRACTION: YES
     CODE_SIGN_STYLE: Manual
     CODE_SIGN_IDENTITY: "-"
@@ -24,10 +23,8 @@ targets:
     info:
       path: Stats/Info.plist
       properties:
-        CFBundleName: Stats
         CFBundleDisplayName: Stats
         LSUIElement: true
-        LSMinimumSystemVersion: "27.0"
     settings:
       base:
         PRODUCT_NAME: Stats

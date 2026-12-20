@@ -1,3 +1,10 @@
+/// Raw boot volume capacity in bytes. Plain values from the reader.
+struct DiskCapacity: Equatable, Sendable {
+    var total: UInt64
+    /// Available for important usage: free plus purgeable.
+    var available: UInt64
+}
+
 /// Boot volume usage from raw capacity counters, matching Finder: purgeable space counts as free.
 struct DiskUsage: Equatable, Sendable {
     var totalBytes: UInt64

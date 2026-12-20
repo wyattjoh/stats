@@ -8,11 +8,12 @@ struct CPUTicks: Equatable, Sendable {
 
 /// System-wide CPU usage between two samples, as 0-100 percentages.
 struct CPUUsage: Equatable, Sendable {
-    /// (user + system + nice) over total ticks.
-    var percent: Double
-    /// User + nice share of total ticks, so `userPercent + systemPercent == percent`.
+    /// User + nice share of total ticks.
     var userPercent: Double
     var systemPercent: Double
+
+    /// (user + system + nice) over total ticks.
+    var percent: Double { userPercent + systemPercent }
 
     /// Diffs two consecutive samples. Returns nil for the first sample (no previous),
     /// a zero or negative total delta, or any counter that went backwards.
@@ -30,12 +31,9 @@ struct CPUUsage: Equatable, Sendable {
         let total = user + system + nice + idle
         guard total > 0 else { return nil }
 
-        let userPercent = (user + nice) / total * 100
-        let systemPercent = system / total * 100
         return CPUUsage(
-            percent: userPercent + systemPercent,
-            userPercent: userPercent,
-            systemPercent: systemPercent
+            userPercent: (user + nice) / total * 100,
+            systemPercent: system / total * 100
         )
     }
 }

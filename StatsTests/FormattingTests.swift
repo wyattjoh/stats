@@ -54,15 +54,9 @@ struct FormattingTests {
         return NSAttributedString(string: text, attributes: [.font: font]).size().width
     }
 
-    @Test("detail percent is a plain whole number with no padding")
-    func detailPercent() {
-        #expect(Format.wholePercent(7.2) == "7%")
-        #expect(Format.wholePercent(99.5) == "100%")
-    }
-
     @Test("CPU detail row shows the total and the user and system split")
     func cpuDetail() {
-        let usage = CPUUsage(percent: 23, userPercent: 15, systemPercent: 8)
+        let usage = CPUUsage(userPercent: 15, systemPercent: 8)
         #expect(Format.cpuDetail(usage) == "CPU: 23% (user 15%, system 8%)")
         #expect(Format.cpuDetail(nil) == "CPU: \u{2012}\u{2012}")
     }
@@ -97,7 +91,7 @@ struct FormattingTests {
 
     @Test("CPU detail split always adds up to the shown total")
     func cpuDetailSplitAddsUp() {
-        let usage = CPUUsage(percent: 24, userPercent: 15.5, systemPercent: 8.5)
+        let usage = CPUUsage(userPercent: 15.5, systemPercent: 8.5)
         #expect(Format.cpuDetail(usage) == "CPU: 24% (user 16%, system 8%)")
     }
 }

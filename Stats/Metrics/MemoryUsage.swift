@@ -18,17 +18,13 @@ struct MemoryUsage: Equatable, Sendable {
         guard totalBytes > 0 else { return 0 }
         return min(Double(usedBytes) / Double(totalBytes) * 100, 100)
     }
+}
 
+extension MemoryUsage {
     /// Used = (internal - purgeable + wired + compressor) pages times page size.
     init(_ snapshot: MemorySnapshot) {
-        let appPages = snapshot.internalPages.subtractingReportingOverflow(snapshot.purgeablePages)
-        let pages = (appPages.overflow ? 0 : appPages.partialValue)
-            + snapshot.wiredPages + snapshot.compressorPages
+        let appPages = snapshot.internalPages - min(snapshot.purgeablePages, snapshot.internalPages)
+        let pages = appPages + snapshot.wiredPages + snapshot.compressorPages
         self.init(usedBytes: pages * snapshot.pageSize, totalBytes: snapshot.physicalBytes)
-    }
-
-    init(usedBytes: UInt64, totalBytes: UInt64) {
-        self.usedBytes = usedBytes
-        self.totalBytes = totalBytes
     }
 }

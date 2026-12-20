@@ -16,11 +16,11 @@ enum LaunchAtLogin {
 @Observable
 @MainActor
 final class LaunchAtLoginModel {
-    private(set) var isOn: Bool
+    private(set) var isOn = false
     @ObservationIgnored private var menuObserver: Task<Void, Never>?
 
     init() {
-        isOn = LaunchAtLogin.isOn(for: SMAppService.mainApp.status)
+        refresh()
         menuObserver = Task { [weak self] in
             for await _ in NotificationCenter.default.notifications(named: NSMenu.didBeginTrackingNotification) {
                 self?.refresh()
@@ -37,12 +37,11 @@ final class LaunchAtLoginModel {
     }
 
     func setOn(_ newValue: Bool) {
-        let service = SMAppService.mainApp
         do {
             if newValue {
-                try service.register()
+                try SMAppService.mainApp.register()
             } else {
-                try service.unregister()
+                try SMAppService.mainApp.unregister()
             }
         } catch {
             NSLog("Stats: launch at login \(newValue ? "register" : "unregister") failed: \(error)")
@@ -52,7 +51,8 @@ final class LaunchAtLoginModel {
 }
 
 struct LaunchAtLoginToggle: View {
-    @State private var model = LaunchAtLoginModel()
+    /// Owned by the app, so re-creating this view never builds another model.
+    let model: LaunchAtLoginModel
 
     var body: some View {
         Toggle(

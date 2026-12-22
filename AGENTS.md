@@ -25,7 +25,7 @@ This covers local `main` only; pushing still needs explicit approval.
 
 ## Releases
 
-`.github/workflows/release.yml` publishes a notarized disk image to GitHub (`wyattjoh/stats`, private).
+`.github/workflows/release.yml` publishes a notarized disk image to GitHub (`wyattjoh/stats`, public).
 
 - Release Please reads the Conventional Commits on `main` and keeps a release pull request open. Merging it bumps `MARKETING_VERSION` in `project.yml` (keep its `x-release-please-version` comment), updates `CHANGELOG.md` and `.release-please-manifest.json`, tags `v<version>` and creates the release. The same run then attaches `Stats-<version>-arm64.dmg` and `SHA256SUMS`.
 - `scripts/package-release.sh [DIST] [VERSION]` does the packaging and also runs locally; without a Developer ID certificate and notary key the image is ad hoc signed, for testing only. A release fails rather than ship an image that isn't notarized; add the missing secret, then use "Re-run failed jobs".

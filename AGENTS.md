@@ -11,6 +11,18 @@ Tools are pinned in `mise.toml` (XcodeGen 2.49.1); run `mise install` first on a
 - Test: `xcodebuild test -scheme Stats -destination 'platform=macOS' -derivedDataPath build`
 - Run (background; stop it by pid): `build/Build/Products/Debug/Stats.app/Contents/MacOS/Stats &` or `open build/Build/Products/Debug/Stats.app`
 
+## After merging to main
+
+When a finished branch has been merged into local `main`, replace the installed app with a release build of `main`, without asking again. From the main checkout:
+
+1. `xcodegen generate`, then `xcodebuild build -scheme Stats -configuration Release -destination 'platform=macOS' -derivedDataPath build`. If the build fails, stop and leave the installed app alone.
+2. Quit the running Stats (`/Applications/Stats.app`) and any debug copy you started, by pid.
+3. Move `/Applications/Stats.app` to `.scratch/Stats-previous-<timestamp>.app` as the rollback copy, then `ditto build/Build/Products/Release/Stats.app /Applications/Stats.app`. Don't copy over the old bundle in place.
+4. `open -g /Applications/Stats.app`, and check that it is the only Stats running and that its menubar item shows up.
+5. Remove the merged worktree (its debug build shares the bundle id). Tell the user to check Launch at Login and notifications, since ad-hoc signing can make macOS drop either after a rebuild.
+
+This covers local `main` only; pushing still needs explicit approval.
+
 ## Structure and conventions
 
 - App icon: `icons/icon.png` is the 1024 px master; `Stats/Assets.xcassets/AppIcon.appiconset` holds the sizes resized from it with ImageMagick (`ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon` in `project.yml`). Regenerate every size when the master changes.

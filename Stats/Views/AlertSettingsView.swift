@@ -12,7 +12,6 @@ struct AlertSettingsView: View {
     @Bindable var settings: AlertSettings
     let launchAtLogin: LaunchAtLoginModel
     let permission: NotificationPermission
-    @State private var isPointerOverWindowButtons = false
 
     private var wantsNotifications: Bool {
         AlertMetric.allCases.contains { settings[$0].isEnabled && settings[$0].notifies }
@@ -42,16 +41,6 @@ struct AlertSettingsView: View {
             .frame(width: 510)
         }
         .fixedSize()
-        // The title bar is hidden and its buttons show only while the pointer is in their corner.
-        .overlay {
-            Color.clear
-                .frame(width: 90, height: 40)
-                .contentShape(Rectangle())
-                .onHover { isPointerOverWindowButtons = $0 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .ignoresSafeArea()
-        }
-        .background(WindowButtonFader(isVisible: isPointerOverWindowButtons))
         .task { await permission.refresh() }
         // Both can be changed in System Settings while this window is open.
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in

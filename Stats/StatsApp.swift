@@ -40,6 +40,7 @@ struct StatsApp: App {
         Window("Stats Settings", id: AlertSettingsView.windowID) {
             AlertSettingsView(store: store, settings: settings)
         }
+        .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentSize)
         // Opens only from the menu, never at launch.
         .defaultLaunchBehavior(.suppressed)

@@ -70,6 +70,14 @@ struct AlertThresholdsTests {
         #expect(Format.alertBody(.disk, percent: 80.6) == "SSD usage is at 81%.")
     }
 
+    @Test("settings saved before notifications were optional keep their levels and still notify")
+    func decodesOlderSettings() throws {
+        let json = #"{"warning":70,"critical":80,"warningEnabled":true,"criticalEnabled":false}"#
+        let decoded = try JSONDecoder().decode(AlertThresholds.self, from: Data(json.utf8))
+        #expect(decoded == AlertThresholds(warningPercent: 70, criticalPercent: 80, criticalEnabled: false))
+        #expect(decoded.notifies)
+    }
+
     /// Uses its own defaults suite, never the app's settings.
     @Test("settings are saved, thresholds per metric")
     @MainActor func persistence() throws {
@@ -80,10 +88,12 @@ struct AlertThresholdsTests {
         let settings = AlertSettings(defaults: defaults)
         #expect(!settings.showsStripes)
         settings[.memory].warningPercent = 70
+        settings[.memory].notifies = false
         settings.showsStripes = true
 
         let reloaded = AlertSettings(defaults: defaults)
         #expect(reloaded.showsStripes)
+        #expect(!reloaded[.memory].notifies)
         #expect(reloaded[.memory].warningPercent == 70)
         #expect(reloaded[.disk] == AlertMetric.disk.defaultThresholds)
     }

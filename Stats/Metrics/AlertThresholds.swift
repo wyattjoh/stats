@@ -52,15 +52,34 @@ struct AlertThresholds: Codable, Equatable, Sendable {
 
     var warningEnabled: Bool
     var criticalEnabled: Bool
+    /// Whether reaching an enabled level also posts a notification.
+    var notifies: Bool
     private var warning: Int
     private var critical: Int
 
-    init(warningPercent: Int, criticalPercent: Int, warningEnabled: Bool = true, criticalEnabled: Bool = true) {
+    init(
+        warningPercent: Int, criticalPercent: Int, warningEnabled: Bool = true, criticalEnabled: Bool = true,
+        notifies: Bool = true
+    ) {
         self.warningEnabled = warningEnabled
         self.criticalEnabled = criticalEnabled
+        self.notifies = notifies
         warning = Self.clamp(warningPercent, to: Self.warningRange)
         critical = max(Self.clamp(criticalPercent, to: Self.criticalRange), warning + 1)
     }
+
+    /// Settings saved before `notifies` existed decode with notifications on, as they behaved then.
+    init(from decoder: any Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            warningPercent: try values.decode(Int.self, forKey: .warning),
+            criticalPercent: try values.decode(Int.self, forKey: .critical),
+            warningEnabled: try values.decode(Bool.self, forKey: .warningEnabled),
+            criticalEnabled: try values.decode(Bool.self, forKey: .criticalEnabled),
+            notifies: try values.decodeIfPresent(Bool.self, forKey: .notifies) ?? true)
+    }
+
+    var isEnabled: Bool { warningEnabled || criticalEnabled }
 
     var warningPercent: Int {
         get { warning }

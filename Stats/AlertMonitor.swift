@@ -38,6 +38,7 @@ final class AlertMonitor {
         }
         setFlashing(levels.contains { $0.1 == .critical })
         for (metric, level) in levels where histories[metric, default: .init()].shouldAnnounce(level, now: .now) {
+            guard settings[metric].notifies else { continue }
             notifier?.post(metric, level: level, percent: store.percent(of: metric))
         }
     }

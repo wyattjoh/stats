@@ -120,7 +120,7 @@ private struct LabelContent: View {
 
 /// A metric with an alert: "WARNING SSD 81%" on one line, in capitals nearly as tall as the card.
 /// Critical flashes between a red card with white text and bare red text of the same width.
-private struct AlertCard: View {
+struct AlertCard: View {
     static let height: CGFloat = 20
 
     let text: String

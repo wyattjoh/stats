@@ -50,16 +50,39 @@ struct AlertSettingsView: View {
     }
 }
 
-/// Opens the settings window in front; a menubar-only app is never active on its own.
+/// Opens the settings window, or brings it back if it is already open.
 struct SettingsButton: View {
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         Button("Settings\u{2026}") {
             openWindow(id: AlertSettingsView.windowID)
-            NSApplication.shared.activate()
+            Self.bringWindowToFront()
         }
         .keyboardShortcut(",")
+    }
+
+    /// macOS can ignore a menubar-only app's request to become active, and then keeps even
+    /// `orderFrontRegardless()` windows behind the active app's. A floating window is exempt, so this
+    /// one floats for a moment and then goes back to being a normal window, already in front.
+    /// Deferred, because the window may not exist yet and the menu is still closing.
+    static func bringWindowToFront() {
+        Task { @MainActor in
+            guard
+                let window = NSApplication.shared.windows.first(where: {
+                    $0.identifier?.rawValue == AlertSettingsView.windowID
+                })
+            else { return }
+            // Without this, a window left open on another Space would stay there.
+            window.collectionBehavior.insert(.moveToActiveSpace)
+            window.deminiaturize(nil)
+            window.level = .floating
+            window.makeKeyAndOrderFront(nil)
+            window.orderFrontRegardless()
+            NSApplication.shared.activate(ignoringOtherApps: true)
+            try? await Task.sleep(for: .milliseconds(300))
+            window.level = .normal
+        }
     }
 }
 

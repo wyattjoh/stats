@@ -1,12 +1,12 @@
 import AppKit
 import SwiftUI
 
-/// The settings window: a warning and a critical level for each percentage metric.
+/// The settings window: a warning and a critical level for each percentage metric, then appearance.
 struct AlertSettingsView: View {
     static let windowID = "settings"
 
     let store: MetricsStore
-    let settings: AlertSettings
+    @Bindable var settings: AlertSettings
 
     var body: some View {
         Form {
@@ -23,6 +23,9 @@ struct AlertSettingsView: View {
                             .foregroundStyle(.secondary)
                     }
                 }
+            }
+            Section("Appearance") {
+                Toggle("Hazard stripes on alerts", isOn: $settings.showsStripes)
             }
         }
         .formStyle(.grouped)

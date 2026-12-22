@@ -17,7 +17,7 @@ private struct LabelField: Identifiable {
 enum AlertColor {
     static let warning = Color(red: 1, green: 0.84, blue: 0.04)
     static let critical = Color(red: 0.9, green: 0.1, blue: 0.1)
-    /// Brighter than the block, so small red text stays readable on a dark menubar.
+    /// Brighter than the card, so bare red text stays readable on a dark menubar.
     static let criticalText = Color(red: 1, green: 0.27, blue: 0.23)
 }
 
@@ -32,6 +32,7 @@ enum AlertColor {
 struct MenuBarLabel: View {
     let store: MetricsStore
     let alerts: AlertMonitor
+    let settings: AlertSettings
     @Environment(\.colorScheme) private var colorScheme
 
     private var percents: [LabelField] {
@@ -60,7 +61,7 @@ struct MenuBarLabel: View {
         let rates = rates
         let hasAlert = percents.contains { $0.alert != .normal }
         let content = LabelContent(
-            percents: percents, rates: rates, isFlashLit: alerts.isFlashLit,
+            percents: percents, rates: rates, isFlashLit: alerts.isFlashLit, showsStripes: settings.showsStripes,
             textColor: hasAlert && colorScheme == .dark ? .white : .black)
         Image(nsImage: Self.render(content, isTemplate: !hasAlert))
             .accessibilityLabel((percents + rates).map(\.accessibilityText).joined(separator: ", "))
@@ -76,45 +77,28 @@ struct MenuBarLabel: View {
 }
 
 /// A small title over each percentage, then upload over download. Everything is left-aligned, and
-/// every value sits in a `Slot`, so the rendered width never changes as values tick.
+/// every value sits in a `Slot`, so the rendered width only changes when an alert starts or ends.
 private struct LabelContent: View {
     let percents: [LabelField]
     let rates: [LabelField]
     let isFlashLit: Bool
+    let showsStripes: Bool
     let textColor: Color
-
-    /// How far an alert block extends past its text, into the gaps and the outer padding, so a
-    /// block takes no width of its own.
-    private static let blockBleed: CGFloat = 2
-
-    /// Text and block colour of a percentage; no block while normal or in the unlit half of a flash.
-    private func colors(_ alert: AlertLevel) -> (text: Color, block: Color) {
-        switch alert {
-        case .warning: (.black, AlertColor.warning)
-        case .critical where isFlashLit: (.white, AlertColor.critical)
-        case .normal, .critical: (textColor, .clear)
-        }
-    }
 
     var body: some View {
         HStack(spacing: 5) {
             ForEach(percents) { field in
-                let colors = colors(field.alert)
-                // Stays lit while the block flashes, so the item width only changes with the level.
                 if let word = field.alert.word {
-                    Text(word.uppercased())
-                        .font(.system(size: 9, weight: .heavy))
-                        .foregroundStyle(field.alert == .critical ? AlertColor.criticalText : AlertColor.warning)
-                }
-                // Negative spacing pulls the title down onto the number's line box.
-                VStack(alignment: .leading, spacing: -3.5) {
-                    Text(field.title).font(.system(size: 8, weight: .heavy))
-                    Slot(template: Format.percentTemplate, text: field.value)
-                        .font(.system(size: 11, weight: .semibold))
-                }
-                .foregroundStyle(colors.text)
-                .background {
-                    RoundedRectangle(cornerRadius: 4).fill(colors.block).padding(.horizontal, -Self.blockBleed)
+                    AlertCard(
+                        text: "\(word.uppercased()) \(field.title) \(field.value)",
+                        isCritical: field.alert == .critical, isFlashLit: isFlashLit, showsStripes: showsStripes)
+                } else {
+                    // Negative spacing pulls the title down onto the number's line box.
+                    VStack(alignment: .leading, spacing: -3.5) {
+                        Text(field.title).font(.system(size: 8, weight: .heavy))
+                        Slot(template: Format.percentTemplate, text: field.value)
+                            .font(.system(size: 11, weight: .semibold))
+                    }
                 }
             }
             VStack(alignment: .leading, spacing: 0) {
@@ -129,8 +113,58 @@ private struct LabelContent: View {
             .font(.system(size: 8.5, weight: .semibold))
         }
         .foregroundStyle(textColor)
-        .padding(.horizontal, Self.blockBleed)
+        .frame(height: AlertCard.height)
         .fixedSize()
+    }
+}
+
+/// A metric with an alert: "WARNING SSD 81%" on one line, in capitals nearly as tall as the card.
+/// Critical flashes between a red card with white text and bare red text of the same width.
+private struct AlertCard: View {
+    static let height: CGFloat = 20
+
+    let text: String
+    let isCritical: Bool
+    let isFlashLit: Bool
+    let showsStripes: Bool
+
+    private var colors: (text: Color, fill: Color) {
+        guard isCritical else { return (.black, AlertColor.warning) }
+        return isFlashLit ? (.white, AlertColor.critical) : (AlertColor.criticalText, .clear)
+    }
+
+    var body: some View {
+        let colors = colors
+        HStack(spacing: 0) {
+            if showsStripes {
+                HazardStripes().fill(colors.text).frame(width: 9).clipped()
+            }
+            // The compressed width keeps the tall letters narrow.
+            Text(text)
+                .font(.system(size: 22, weight: .bold).width(.compressed))
+                .monospacedDigit()
+                .fixedSize()
+                .padding(.horizontal, 4)
+        }
+        .foregroundStyle(colors.text)
+        .frame(height: Self.height)
+        .background(colors.fill)
+        .clipShape(RoundedRectangle(cornerRadius: 4))
+    }
+}
+
+/// Diagonal stripes that run past the frame on both sides; clip them to it.
+private struct HazardStripes: Shape {
+    func path(in rect: CGRect) -> Path {
+        Path { path in
+            for x in stride(from: rect.minX - rect.height, to: rect.maxX, by: 6) {
+                path.addLines([
+                    CGPoint(x: x, y: rect.maxY), CGPoint(x: x + rect.height, y: rect.minY),
+                    CGPoint(x: x + rect.height + 3, y: rect.minY), CGPoint(x: x + 3, y: rect.maxY),
+                ])
+                path.closeSubpath()
+            }
+        }
     }
 }
 

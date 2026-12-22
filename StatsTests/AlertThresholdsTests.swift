@@ -71,15 +71,19 @@ struct AlertThresholdsTests {
     }
 
     /// Uses its own defaults suite, never the app's settings.
-    @Test("settings are saved per metric")
+    @Test("settings are saved, thresholds per metric")
     @MainActor func persistence() throws {
         let suite = "com.wyattjoh.stats.tests.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
 
-        AlertSettings(defaults: defaults)[.memory].warningPercent = 70
+        let settings = AlertSettings(defaults: defaults)
+        #expect(!settings.showsStripes)
+        settings[.memory].warningPercent = 70
+        settings.showsStripes = true
 
         let reloaded = AlertSettings(defaults: defaults)
+        #expect(reloaded.showsStripes)
         #expect(reloaded[.memory].warningPercent == 70)
         #expect(reloaded[.disk] == AlertMetric.disk.defaultThresholds)
     }

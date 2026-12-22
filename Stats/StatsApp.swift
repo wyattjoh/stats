@@ -33,7 +33,7 @@ struct StatsApp: App {
             }
             .keyboardShortcut("q")
         } label: {
-            MenuBarLabel(store: store, alerts: alerts)
+            MenuBarLabel(store: store, alerts: alerts, settings: settings)
         }
         .menuBarExtraStyle(.menu)
 

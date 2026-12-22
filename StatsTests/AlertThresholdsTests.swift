@@ -63,6 +63,13 @@ struct AlertThresholdsTests {
         #expect(AlertMetric.disk.defaultThresholds.level(for: 81) == .normal)
     }
 
+    @Test("notification text names the metric, level and displayed percentage")
+    func notificationText() {
+        #expect(Format.alertTitle(.disk, level: .critical) == "SSD critical")
+        #expect(Format.alertTitle(.memory, level: .warning) == "Memory warning")
+        #expect(Format.alertBody(.disk, percent: 80.6) == "SSD usage is at 81%.")
+    }
+
     /// Uses its own defaults suite, never the app's settings.
     @Test("settings are saved per metric")
     @MainActor func persistence() throws {

@@ -48,6 +48,20 @@ enum Format {
         String(format: "%.2f GB", Double(bytes) / 1_000_000_000)
     }
 
+    /// Notification title, e.g. "SSD critical".
+    static func alertTitle(_ metric: AlertMetric, level: AlertLevel) -> String {
+        switch level {
+        case .normal: "\(metric.name) normal"
+        case .warning: "\(metric.name) warning"
+        case .critical: "\(metric.name) critical"
+        }
+    }
+
+    /// Notification body, e.g. "SSD usage is at 81%."
+    static func alertBody(_ metric: AlertMetric, percent: Double?) -> String {
+        "\(metric.name) usage is at \(Self.percent(percent))."
+    }
+
     /// A percentage as displayed: clamped to 0-100 and rounded.
     static func wholeNumber(_ percent: Double) -> Int {
         Int(min(max(percent, 0), 100).rounded())

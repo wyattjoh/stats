@@ -12,7 +12,10 @@ struct StatsApp: App {
         let store = MetricsStore()
         store.start()
         let settings = AlertSettings()
-        let alerts = AlertMonitor(store: store, settings: settings)
+        // The unit tests are hosted in this app and must not post notifications or ask for permission.
+        let isTesting = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+        let alerts = AlertMonitor(
+            store: store, settings: settings, notifier: isTesting ? nil : AlertNotifier())
         alerts.start()
         _store = State(initialValue: store)
         _settings = State(initialValue: settings)

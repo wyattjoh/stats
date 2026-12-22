@@ -16,7 +16,7 @@ struct AlertSettingsView: View {
                         thresholds: Binding(get: { settings[metric] }, set: { settings[metric] = $0 }))
                 } header: {
                     HStack {
-                        Text(metric.settingsTitle)
+                        Text(metric.name)
                         Spacer()
                         Text("Now \(Format.percent(store.percent(of: metric)))")
                             .monospacedDigit()
@@ -83,16 +83,6 @@ private struct ThresholdRow: View {
             }
             .disabled(!isEnabled)
             .opacity(isEnabled ? 1 : 0.5)
-        }
-    }
-}
-
-extension AlertMetric {
-    fileprivate var settingsTitle: String {
-        switch self {
-        case .cpu: "CPU"
-        case .memory: "Memory"
-        case .disk: "SSD"
         }
     }
 }

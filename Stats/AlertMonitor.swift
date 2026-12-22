@@ -1,8 +1,8 @@
 import AppKit
 import Observation
 
-/// Combines the latest metrics with the user's thresholds, and runs the flash timer only while
-/// something is critical.
+/// Combines the latest metrics with the user's thresholds: runs the flash timer only while something
+/// is critical, and hands newly reached levels to the notifier.
 @Observable
 @MainActor
 final class AlertMonitor {
@@ -11,29 +11,35 @@ final class AlertMonitor {
 
     @ObservationIgnored private let store: MetricsStore
     @ObservationIgnored private let settings: AlertSettings
+    /// nil turns notifications off (unit tests).
+    @ObservationIgnored private let notifier: AlertNotifier?
+    @ObservationIgnored private var histories: [AlertMetric: AlertHistory] = [:]
     @ObservationIgnored private var flashTimer: Timer?
 
     /// One flash per second, well under the three per second that can trigger seizures.
     private static let flashInterval: TimeInterval = 0.5
 
-    init(store: MetricsStore, settings: AlertSettings) {
+    init(store: MetricsStore, settings: AlertSettings, notifier: AlertNotifier?) {
         self.store = store
         self.settings = settings
+        self.notifier = notifier
     }
 
     func level(of metric: AlertMetric) -> AlertLevel {
         settings[metric].level(for: store.percent(of: metric))
     }
 
-    /// Starts or stops flashing now, and again whenever a metric or threshold changes.
+    /// Updates flashing and notifications now, and again whenever a metric or threshold changes.
     func start() {
-        let isCritical = withObservationTracking {
-            // Reads every metric (no early exit), so a change to any of them is observed.
-            AlertMetric.allCases.map(level(of:)).contains(.critical)
+        let levels = withObservationTracking {
+            AlertMetric.allCases.map { ($0, level(of: $0)) }
         } onChange: { [weak self] in
             Task { @MainActor in self?.start() }
         }
-        setFlashing(isCritical)
+        setFlashing(levels.contains { $0.1 == .critical })
+        for (metric, level) in levels where histories[metric, default: .init()].shouldAnnounce(level, now: .now) {
+            notifier?.post(metric, level: level, percent: store.percent(of: metric))
+        }
     }
 
     private func setFlashing(_ flashing: Bool) {

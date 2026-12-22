@@ -1,5 +1,6 @@
 /// How urgently a metric needs attention, from its current value and its thresholds.
-enum AlertLevel: Equatable, Sendable {
+/// Ordered from least to most urgent.
+enum AlertLevel: Comparable, Sendable {
     case normal
     case warning
     case critical
@@ -13,6 +14,14 @@ enum AlertMetric: String, CaseIterable, Identifiable, Sendable {
     case disk
 
     var id: String { rawValue }
+
+    var name: String {
+        switch self {
+        case .cpu: "CPU"
+        case .memory: "Memory"
+        case .disk: "SSD"
+        }
+    }
 
     /// CPU starts off because short bursts of full load are normal; disk starts higher than memory
     /// because it moves slowly and often sits above 80%.

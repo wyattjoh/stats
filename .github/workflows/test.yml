@@ -1,0 +1,26 @@
+name: Test
+
+# Runs on pull requests, and as the first job of release.yml for every push to main.
+on:
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+
+      - run: xcodegen generate
+
+      - run: xcodebuild test -scheme Stats -destination 'platform=macOS' -derivedDataPath build

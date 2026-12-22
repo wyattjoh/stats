@@ -13,15 +13,20 @@ Tools are pinned in `mise.toml` (XcodeGen 2.49.1); run `mise install` first on a
 
 ## After merging to main
 
-When a finished branch has been merged into local `main`, replace the installed app with a release build of `main`, without asking again. From the main checkout:
+When the user has approved merging a finished branch into local `main`, also push `main` to GitHub without asking again: scan the new commits for secrets, then `git push origin main` (never force). This exception covers `main` in this repository only. Then remove the merged worktree, and check that the Release workflow run passes.
 
-1. `xcodegen generate`, then `xcodebuild build -scheme Stats -configuration Release -destination 'platform=macOS' -derivedDataPath build`. If the build fails, stop and leave the installed app alone.
-2. Quit the running Stats (`/Applications/Stats.app`) and any debug copy you started, by pid.
-3. Move `/Applications/Stats.app` to `.scratch/Stats-previous-<timestamp>.app` as the rollback copy, then `ditto build/Build/Products/Release/Stats.app /Applications/Stats.app`. Don't copy over the old bundle in place.
-4. `open -g /Applications/Stats.app`, and check that it is the only Stats running and that its menubar item shows up.
-5. Remove the merged worktree (its debug build shares the bundle id). Tell the user to check Launch at Login and notifications, since ad-hoc signing can make macOS drop either after a rebuild.
+Merging the release pull request publishes a release, so that always needs the user's explicit approval.
 
-This covers local `main` only; pushing still needs explicit approval.
+## After publishing a release
+
+`/Applications/Stats.app` is the published build, not a local one: its Developer ID signature stays the same between versions, so macOS keeps Launch at Login and notification permission. Once the release has its disk image, replace the installed app without asking again:
+
+1. `gh release download v<version> -D .scratch/release-<version>`, then check `shasum -c SHA256SUMS`, `xcrun stapler validate` and `spctl --assess --type open --context context:primary-signature` on the disk image. If any fails, stop and leave the installed app alone.
+2. Mount it with `hdiutil attach -nobrowse -readonly -mountpoint <dir>`.
+3. Quit the running Stats (`/Applications/Stats.app`) and any debug copy you started, by pid.
+4. Move `/Applications/Stats.app` to `.scratch/Stats-previous-<timestamp>.app` as the rollback copy, then `ditto` the app from the image to `/Applications/Stats.app` and detach the image. Don't copy over the old bundle in place.
+5. `open -g /Applications/Stats.app`, and check that it is the only Stats running, that its version is right and that its menubar item shows up.
+6. Fast-forward local `main` to pick up the release commit.
 
 ## Releases
 
@@ -30,8 +35,9 @@ This covers local `main` only; pushing still needs explicit approval.
 - Release Please reads the Conventional Commits on `main` and keeps a release pull request open. Merging it bumps `MARKETING_VERSION` in `project.yml` (keep its `x-release-please-version` comment), updates `CHANGELOG.md` and `.release-please-manifest.json`, tags `v<version>` and creates the release. The same run then attaches `Stats-<version>-arm64.dmg` and `SHA256SUMS`.
 - `scripts/package-release.sh [DIST] [VERSION]` does the packaging and also runs locally; without a Developer ID certificate and notary key the image is ad hoc signed, for testing only. A release fails rather than ship an image that isn't notarized; add the missing secret, then use "Re-run failed jobs".
 - Repository secrets: `SIGNING_P12_BASE64` and `SIGNING_P12_PASSWORD` (a "Developer ID Application" certificate with its key), `NOTARY_KEY_P8`, `NOTARY_KEY_ID` and `NOTARY_ISSUER_ID` (an App Store Connect team API key).
+- `.github/workflows/test.yml` runs the tests on pull requests and at the start of every Release run; a failure stops the run before a release is created. Release Please's own pull requests don't trigger it (GitHub starts no workflows for `GITHUB_TOKEN` events), so their code is tested once merged.
 - Running the workflow by hand is a dry run that publishes nothing. Never test it by creating a tag or release.
-- The job runs on GitHub's `xcode-27` image with Xcode 27.2; change `DEVELOPER_DIR` there when moving to a newer Xcode.
+- The macOS jobs run on GitHub's `xcode-27` image with Xcode 27.2; change `DEVELOPER_DIR` in both workflows when moving to a newer Xcode.
 
 ## Structure and conventions
 
@@ -40,7 +46,7 @@ This covers local `main` only; pushing still needs explicit approval.
 - `Stats/` is the app target (bundle id `com.wyattjoh.stats`, ad-hoc signed, sandbox off, `LSUIElement` so no Dock icon). `StatsTests/` is the Swift Testing unit test target, hosted in the app.
 - Warnings are errors (`SWIFT_TREAT_WARNINGS_AS_ERRORS`); a build must produce zero warnings. `LM_SKIP_METADATA_EXTRACTION` is set to silence the AppIntents metadata notice.
 - Tests are Swift Testing (`import Testing`, `@Test`, `#expect`). Test pure functions with fixed inputs; readers and SwiftUI are not unit tested. The one exception is `AppConfigurationTests`, a smoke test of the built bundle's identifier and `LSUIElement`.
-- Launch at Login (`Stats/LaunchAtLogin.swift`) wraps `SMAppService.mainApp` (`StatsApp` owns the model so view re-creation never builds another); the toggle is in the settings window and re-reads the service status whenever a menu starts tracking (`NSMenu.didBeginTrackingNotification`), when the app becomes active and after each register/unregister, never caching. Do not call `register()` from tests or ad-hoc runs on a dev machine. Ad-hoc signing gives every rebuild a new code identity, so macOS may drop the login item or re-prompt for it after a rebuild; re-enable it in System Settings > General > Login Items, or sign with a development team to fix it.
+- Launch at Login (`Stats/LaunchAtLogin.swift`) wraps `SMAppService.mainApp` (`StatsApp` owns the model so view re-creation never builds another); the toggle is in the settings window and re-reads the service status whenever a menu starts tracking (`NSMenu.didBeginTrackingNotification`), when the app becomes active and after each register/unregister, never caching. Do not call `register()` from tests or ad-hoc runs on a dev machine. Ad-hoc signing gives every rebuild a new code identity, so macOS may drop the login item or re-prompt for it after a rebuild; re-enable it in System Settings > General > Login Items. The installed app is the signed release, so this affects local builds only.
 - `build/` (derived data), `.scratch/` and `.claude/worktrees/` are gitignored.
 
 ## Metrics architecture (set by the CPU ticket; later metrics follow it)

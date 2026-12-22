@@ -19,7 +19,14 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # A failing test stops the run before Release Please can create a release.
+  test:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/test.yml
+
   release-please:
+    needs: test
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -36,10 +43,10 @@ jobs:
         uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
 
   dmg:
-    needs: release-please
+    needs: [test, release-please]
     # Without a status function this job would be skipped along with
     # release-please on a dry run.
-    if: ${{ !cancelled() && (needs.release-please.outputs.created == 'true' || github.event_name == 'workflow_dispatch') }}
+    if: ${{ !cancelled() && needs.test.result == 'success' && (needs.release-please.outputs.created == 'true' || github.event_name == 'workflow_dispatch') }}
     # macOS 27 image; the app needs its SDK.
     runs-on: xcode-27
     timeout-minutes: 60

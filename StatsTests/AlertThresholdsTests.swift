@@ -90,9 +90,12 @@ struct AlertThresholdsTests {
         settings[.memory].warningPercent = 70
         settings[.memory].notifies = false
         settings.showsStripes = true
+        #expect(settings.delay == .none)
+        settings.delay = .oneMinute
 
         let reloaded = AlertSettings(defaults: defaults)
         #expect(reloaded.showsStripes)
+        #expect(reloaded.delay == .oneMinute)
         #expect(!reloaded[.memory].notifies)
         #expect(reloaded[.memory].warningPercent == 70)
         #expect(reloaded[.disk] == AlertMetric.disk.defaultThresholds)

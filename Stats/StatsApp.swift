@@ -7,6 +7,7 @@ struct StatsApp: App {
     @State private var settings: AlertSettings
     @State private var alerts: AlertMonitor
     @State private var launchAtLogin = LaunchAtLoginModel()
+    @State private var permission = NotificationPermission()
 
     init() {
         let store = MetricsStore()
@@ -27,7 +28,6 @@ struct StatsApp: App {
             MetricRows(store: store)
             Divider()
             SettingsButton()
-            LaunchAtLoginToggle(model: launchAtLogin)
             Button("Quit") {
                 NSApplication.shared.terminate(nil)
             }
@@ -38,7 +38,8 @@ struct StatsApp: App {
         .menuBarExtraStyle(.menu)
 
         Window("Stats Settings", id: AlertSettingsView.windowID) {
-            AlertSettingsView(store: store, settings: settings)
+            AlertSettingsView(
+                store: store, settings: settings, launchAtLogin: launchAtLogin, permission: permission)
         }
         .windowStyle(.hiddenTitleBar)
         .windowResizability(.contentSize)

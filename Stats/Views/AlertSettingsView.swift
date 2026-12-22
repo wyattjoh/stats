@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 /// The settings window: the app's identity on the left; on the right one card per percentage metric,
-/// then appearance.
+/// then appearance and general options.
 struct AlertSettingsView: View {
     static let windowID = "settings"
     /// The hidden title bar still insets the content; it serves as the top margin.
@@ -10,7 +10,13 @@ struct AlertSettingsView: View {
 
     let store: MetricsStore
     @Bindable var settings: AlertSettings
+    let launchAtLogin: LaunchAtLoginModel
+    let permission: NotificationPermission
     @State private var isPointerOverWindowButtons = false
+
+    private var wantsNotifications: Bool {
+        AlertMetric.allCases.contains { settings[$0].isEnabled && settings[$0].notifies }
+    }
 
     var body: some View {
         HStack(spacing: 0) {
@@ -20,12 +26,16 @@ struct AlertSettingsView: View {
                 .frame(maxHeight: .infinity)
                 .background(.quinary)
             VStack(spacing: 12) {
+                if wantsNotifications {
+                    NotificationNotice(permission: permission)
+                }
                 ForEach(AlertMetric.allCases) { metric in
                     MetricCard(
                         name: metric.name, current: store.percent(of: metric),
                         thresholds: Binding(get: { settings[metric] }, set: { settings[metric] = $0 }))
                 }
                 AppearanceCard(showsStripes: $settings.showsStripes)
+                GeneralCard(delay: $settings.delay, launchAtLogin: launchAtLogin)
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 20)
@@ -42,6 +52,12 @@ struct AlertSettingsView: View {
                 .ignoresSafeArea()
         }
         .background(WindowButtonFader(isVisible: isPointerOverWindowButtons))
+        .task { await permission.refresh() }
+        // Both can be changed in System Settings while this window is open.
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            launchAtLogin.refresh()
+            Task { await permission.refresh() }
+        }
     }
 }
 
@@ -85,6 +101,39 @@ private struct Card<Content: View>: View {
             .padding(14)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(.quinary, in: RoundedRectangle(cornerRadius: 10))
+    }
+}
+
+/// Shown only while macOS would drop the notifications the user switched on.
+private struct NotificationNotice: View {
+    let permission: NotificationPermission
+
+    var body: some View {
+        switch permission.status {
+        case nil, .allowed: EmptyView()
+        case .notAsked:
+            notice("Stats needs permission to send notifications.", button: "Allow\u{2026}") {
+                Task { await permission.request() }
+            }
+        case .blocked:
+            notice("macOS is blocking notifications from Stats.", button: "Open System Settings") {
+                permission.openSystemSettings()
+            }
+        }
+    }
+
+    private func notice(_ text: String, button: String, action: @escaping () -> Void) -> some View {
+        Card {
+            HStack {
+                Label {
+                    Text(text)
+                } icon: {
+                    Image(systemName: "bell.slash.fill").foregroundStyle(AlertColor.warning)
+                }
+                Spacer()
+                Button(button, action: action)
+            }
+        }
     }
 }
 
@@ -157,6 +206,27 @@ private struct AppearanceCard: View {
                     AlertCard(text: "CRITICAL SSD 96%", isCritical: true, isFlashLit: true, showsStripes: showsStripes)
                 }
                 .accessibilityHidden(true)
+            }
+        }
+    }
+}
+
+private struct GeneralCard: View {
+    @Binding var delay: AlertDelay
+    let launchAtLogin: LaunchAtLoginModel
+
+    var body: some View {
+        Card {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    Text("General").font(.headline)
+                    Spacer()
+                    LaunchAtLoginToggle(model: launchAtLogin).toggleStyle(.switch).controlSize(.mini)
+                }
+                Picker("Alert when a stat stays over its level for", selection: $delay) {
+                    ForEach(AlertDelay.allCases) { Text($0.name).tag($0) }
+                }
+                .fixedSize()
             }
         }
     }

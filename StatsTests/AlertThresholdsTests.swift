@@ -1,0 +1,79 @@
+import Foundation
+import Testing
+
+@testable import Stats
+
+@Suite("Alert levels from thresholds")
+struct AlertThresholdsTests {
+    private let thresholds = AlertThresholds(warningPercent: 80, criticalPercent: 90)
+
+    @Test(
+        "a level is reached when the displayed (rounded) percentage reaches it",
+        arguments: [
+            (0.0, AlertLevel.normal), (79.4, .normal), (79.5, .warning), (80, .warning),
+            (89.4, .warning), (89.5, .critical), (90, .critical), (100, .critical),
+        ])
+    func levels(percent: Double, expected: AlertLevel) {
+        #expect(thresholds.level(for: percent) == expected)
+    }
+
+    @Test("no reading is normal")
+    func noReading() {
+        #expect(thresholds.level(for: nil) == .normal)
+    }
+
+    @Test("a disabled level is skipped, and the other still applies")
+    func disabledLevels() {
+        let warningOnly = AlertThresholds(warningPercent: 80, criticalPercent: 90, criticalEnabled: false)
+        #expect(warningOnly.level(for: 100) == .warning)
+
+        let criticalOnly = AlertThresholds(warningPercent: 80, criticalPercent: 90, warningEnabled: false)
+        #expect(criticalOnly.level(for: 85) == .normal)
+        #expect(criticalOnly.level(for: 95) == .critical)
+
+        let off = AlertThresholds(
+            warningPercent: 80, criticalPercent: 90, warningEnabled: false, criticalEnabled: false)
+        #expect(off.level(for: 100) == .normal)
+    }
+
+    @Test("moving one level past the other pushes it along")
+    func pushing() {
+        var thresholds = thresholds
+        thresholds.warningPercent = 95
+        #expect(thresholds.criticalPercent == 96)
+        thresholds.criticalPercent = 50
+        #expect(thresholds.warningPercent == 49)
+    }
+
+    @Test("levels are clamped to their ranges")
+    func clamping() {
+        var thresholds = thresholds
+        thresholds.warningPercent = 200
+        #expect(thresholds.warningPercent == 99)
+        #expect(thresholds.criticalPercent == 100)
+        thresholds.criticalPercent = -5
+        #expect(thresholds.criticalPercent == 2)
+        #expect(thresholds.warningPercent == 1)
+    }
+
+    @Test("by default CPU never alerts, and disk starts higher than memory")
+    func defaults() {
+        #expect(AlertMetric.cpu.defaultThresholds.level(for: 100) == .normal)
+        #expect(AlertMetric.memory.defaultThresholds.level(for: 81) == .warning)
+        #expect(AlertMetric.disk.defaultThresholds.level(for: 81) == .normal)
+    }
+
+    /// Uses its own defaults suite, never the app's settings.
+    @Test("settings are saved per metric")
+    @MainActor func persistence() throws {
+        let suite = "com.wyattjoh.stats.tests.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        AlertSettings(defaults: defaults)[.memory].warningPercent = 70
+
+        let reloaded = AlertSettings(defaults: defaults)
+        #expect(reloaded[.memory].warningPercent == 70)
+        #expect(reloaded[.disk] == AlertMetric.disk.defaultThresholds)
+    }
+}

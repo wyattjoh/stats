@@ -48,7 +48,8 @@ enum Format {
         String(format: "%.2f GB", Double(bytes) / 1_000_000_000)
     }
 
-    private static func wholeNumber(_ percent: Double) -> Int {
+    /// A percentage as displayed: clamped to 0-100 and rounded.
+    static func wholeNumber(_ percent: Double) -> Int {
         Int(min(max(percent, 0), 100).rounded())
     }
 }

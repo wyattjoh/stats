@@ -18,6 +18,15 @@ final class MetricsStore {
     /// Latest network reading: offline, measuring (no baseline yet), or a rate.
     private(set) var network: NetworkReading = .measuring(interface: nil)
 
+    /// The latest 0-100 value of a metric that can raise alerts; nil while it has no reading.
+    func percent(of metric: AlertMetric) -> Double? {
+        switch metric {
+        case .cpu: cpu?.percent
+        case .memory: memory?.percent
+        case .disk: disk?.percent
+        }
+    }
+
     @ObservationIgnored private var previousCPUTicks: CPUTicks?
     @ObservationIgnored private var networkBaseline: NetworkBaseline?
     @ObservationIgnored private var pathMonitor: NetworkPathMonitor?

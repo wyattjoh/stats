@@ -23,6 +23,16 @@ When a finished branch has been merged into local `main`, replace the installed 
 
 This covers local `main` only; pushing still needs explicit approval.
 
+## Releases
+
+`.github/workflows/release.yml` publishes a notarized disk image to GitHub (`wyattjoh/stats`, private).
+
+- Release Please reads the Conventional Commits on `main` and keeps a release pull request open. Merging it bumps `MARKETING_VERSION` in `project.yml` (keep its `x-release-please-version` comment), updates `CHANGELOG.md` and `.release-please-manifest.json`, tags `v<version>` and creates the release. The same run then attaches `Stats-<version>-arm64.dmg` and `SHA256SUMS`.
+- `scripts/package-release.sh [DIST] [VERSION]` does the packaging and also runs locally; without a Developer ID certificate and notary key the image is ad hoc signed, for testing only. A release fails rather than ship an image that isn't notarized; add the missing secret, then use "Re-run failed jobs".
+- Repository secrets: `SIGNING_P12_BASE64` and `SIGNING_P12_PASSWORD` (a "Developer ID Application" certificate with its key), `NOTARY_KEY_P8`, `NOTARY_KEY_ID` and `NOTARY_ISSUER_ID` (an App Store Connect team API key).
+- Running the workflow by hand is a dry run that publishes nothing. Never test it by creating a tag or release.
+- The job runs on GitHub's `xcode-27` image with Xcode 27.2; change `DEVELOPER_DIR` there when moving to a newer Xcode.
+
 ## Structure and conventions
 
 - App icon: `icons/icon.png` is the 1024 px master; `Stats/Assets.xcassets/AppIcon.appiconset` holds the sizes resized from it with ImageMagick (`ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon` in `project.yml`). Regenerate every size when the master changes.

@@ -6,6 +6,7 @@ Stats/Info.plist
 # Build output
 build/
 DerivedData/
+dist/
 .build/
 
 # Local tooling

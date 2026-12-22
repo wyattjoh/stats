@@ -1,23 +1,20 @@
 import AppKit
 import Observation
 
-/// Combines the latest metrics with the user's thresholds, and runs the pulse timer only while
+/// Combines the latest metrics with the user's thresholds, and runs the flash timer only while
 /// something is critical.
 @Observable
 @MainActor
 final class AlertMonitor {
-    /// How light the critical red is right now, from 0 (deep) to 1 (light). Pulses while a metric is
-    /// critical; stays 0 otherwise, and with Reduce Motion on.
-    private(set) var pulse = 0.0
+    /// Alternates while a metric is critical; stays true otherwise, and with Reduce Motion on.
+    private(set) var isFlashLit = true
 
     @ObservationIgnored private let store: MetricsStore
     @ObservationIgnored private let settings: AlertSettings
-    @ObservationIgnored private var pulseTimer: Timer?
+    @ObservationIgnored private var flashTimer: Timer?
 
-    /// Eight frames per second. Each new image makes AppKit redraw the status item on every display,
-    /// which dominates the CPU cost (caching the images would not help), so this is only as fast as
-    /// the fade needs.
-    private static let frameInterval: TimeInterval = 1.0 / 8
+    /// One flash per second, well under the three per second that can trigger seizures.
+    private static let flashInterval: TimeInterval = 0.5
 
     init(store: MetricsStore, settings: AlertSettings) {
         self.store = store
@@ -28,7 +25,7 @@ final class AlertMonitor {
         settings[metric].level(for: store.percent(of: metric))
     }
 
-    /// Starts or stops pulsing now, and again whenever a metric or threshold changes.
+    /// Starts or stops flashing now, and again whenever a metric or threshold changes.
     func start() {
         let isCritical = withObservationTracking {
             // Reads every metric (no early exit), so a change to any of them is observed.
@@ -36,31 +33,26 @@ final class AlertMonitor {
         } onChange: { [weak self] in
             Task { @MainActor in self?.start() }
         }
-        setPulsing(isCritical)
+        setFlashing(isCritical)
     }
 
-    private func setPulsing(_ pulsing: Bool) {
-        guard pulsing != (pulseTimer != nil) else { return }
-        guard pulsing else {
-            pulseTimer?.invalidate()
-            pulseTimer = nil
-            pulse = 0
+    private func setFlashing(_ flashing: Bool) {
+        guard flashing != (flashTimer != nil) else { return }
+        guard flashing else {
+            flashTimer?.invalidate()
+            flashTimer = nil
+            isFlashLit = true
             return
         }
-        let start = Date.now
-        let timer = Timer(timeInterval: Self.frameInterval, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.updatePulse(elapsed: Date.now.timeIntervalSince(start)) }
+        let timer = Timer(timeInterval: Self.flashInterval, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.flash() }
         }
-        // .common keeps it pulsing while the menu is open (event-tracking run loop mode).
+        // .common keeps it flashing while the menu is open (event-tracking run loop mode).
         RunLoop.main.add(timer, forMode: .common)
-        pulseTimer = timer
+        flashTimer = timer
     }
 
-    private func updatePulse(elapsed: TimeInterval) {
-        let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-        let next = reduceMotion ? 0 : AlertPulse.lightness(at: elapsed)
-        // Skips a redraw of the label when nothing changed.
-        guard next != pulse else { return }
-        pulse = next
+    private func flash() {
+        isFlashLit = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion || !isFlashLit
     }
 }

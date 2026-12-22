@@ -21,8 +21,6 @@ private struct LabelField: Identifiable {
 enum AlertColor {
     static let warning = Color(red: 1, green: 0.84, blue: 0.04)
     static let critical = Color(red: 0.9, green: 0.1, blue: 0.1)
-    /// The light end of the critical pulse.
-    static let criticalLight = Color(red: 1, green: 0.68, blue: 0.66)
 }
 
 /// The menubar item. The label content is drawn with `ImageRenderer` into a template `NSImage`,
@@ -64,7 +62,7 @@ struct MenuBarLabel: View {
         let rates = rates
         let hasAlert = percents.contains { $0.alert != .normal }
         let content = LabelContent(
-            percents: percents, rates: rates, pulse: alerts.pulse,
+            percents: percents, rates: rates, isFlashLit: alerts.isFlashLit,
             textColor: hasAlert && colorScheme == .dark ? .white : .black)
         Image(nsImage: Self.render(content, isTemplate: !hasAlert))
             .accessibilityLabel((percents + rates).map(\.accessibilityText).joined(separator: ", "))
@@ -84,20 +82,19 @@ struct MenuBarLabel: View {
 private struct LabelContent: View {
     let percents: [LabelField]
     let rates: [LabelField]
-    let pulse: Double
+    let isFlashLit: Bool
     let textColor: Color
 
     /// How far an alert block extends past its text, into the gaps and the outer padding, so an
     /// alert never changes the item width.
     private static let blockBleed: CGFloat = 2
 
-    /// Text and block colour of a percentage; no block while normal. Alert text is
-    /// always black, which stays readable on yellow and across the whole red pulse.
+    /// Text and block colour of a percentage; no block while normal or in the unlit half of a flash.
     private func colors(_ alert: AlertLevel) -> (text: Color, block: Color) {
         switch alert {
         case .warning: (.black, AlertColor.warning)
-        case .critical: (.black, AlertColor.critical.mix(with: AlertColor.criticalLight, by: pulse))
-        case .normal: (textColor, .clear)
+        case .critical where isFlashLit: (.white, AlertColor.critical)
+        case .normal, .critical: (textColor, .clear)
         }
     }
 

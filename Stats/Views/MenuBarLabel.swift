@@ -9,11 +9,7 @@ private struct LabelField: Identifiable {
     var id: String { title }
 
     var accessibilityText: String {
-        switch alert {
-        case .normal: "\(title) \(value)"
-        case .warning: "\(title) \(value) warning"
-        case .critical: "\(title) \(value) critical"
-        }
+        [title, value, alert.word].compactMap(\.self).joined(separator: " ")
     }
 }
 
@@ -21,6 +17,8 @@ private struct LabelField: Identifiable {
 enum AlertColor {
     static let warning = Color(red: 1, green: 0.84, blue: 0.04)
     static let critical = Color(red: 0.9, green: 0.1, blue: 0.1)
+    /// Brighter than the block, so small red text stays readable on a dark menubar.
+    static let criticalText = Color(red: 1, green: 0.27, blue: 0.23)
 }
 
 /// The menubar item. The label content is drawn with `ImageRenderer` into a template `NSImage`,
@@ -85,8 +83,8 @@ private struct LabelContent: View {
     let isFlashLit: Bool
     let textColor: Color
 
-    /// How far an alert block extends past its text, into the gaps and the outer padding, so an
-    /// alert never changes the item width.
+    /// How far an alert block extends past its text, into the gaps and the outer padding, so a
+    /// block takes no width of its own.
     private static let blockBleed: CGFloat = 2
 
     /// Text and block colour of a percentage; no block while normal or in the unlit half of a flash.
@@ -102,6 +100,12 @@ private struct LabelContent: View {
         HStack(spacing: 5) {
             ForEach(percents) { field in
                 let colors = colors(field.alert)
+                // Stays lit while the block flashes, so the item width only changes with the level.
+                if let word = field.alert.word {
+                    Text(word.uppercased())
+                        .font(.system(size: 9, weight: .heavy))
+                        .foregroundStyle(field.alert == .critical ? AlertColor.criticalText : AlertColor.warning)
+                }
                 // Negative spacing pulls the title down onto the number's line box.
                 VStack(alignment: .leading, spacing: -3.5) {
                     Text(field.title).font(.system(size: 8, weight: .heavy))

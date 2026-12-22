@@ -4,6 +4,15 @@ enum AlertLevel: Comparable, Sendable {
     case normal
     case warning
     case critical
+
+    /// The word shown for an alert; nil while normal.
+    var word: String? {
+        switch self {
+        case .normal: nil
+        case .warning: "warning"
+        case .critical: "critical"
+        }
+    }
 }
 
 /// The percentage metrics that can raise alerts, in label order. Raw values are part of the

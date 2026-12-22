@@ -1,8 +1,9 @@
-import Foundation
+import AppKit
 import UserNotifications
 
 /// Posts alerts to Notification Center. macOS asks for permission when the first alert is posted;
 /// after that, notifications are switched on and off in System Settings > Notifications.
+/// Clicking a notification opens Activity Monitor.
 @MainActor
 final class AlertNotifier: NSObject, UNUserNotificationCenterDelegate {
     override init() {
@@ -34,5 +35,17 @@ final class AlertNotifier: NSObject, UNUserNotificationCenterDelegate {
         _ center: UNUserNotificationCenter, willPresent notification: UNNotification
     ) async -> UNNotificationPresentationOptions {
         [.banner, .list, .sound]
+    }
+
+    nonisolated func userNotificationCenter(
+        _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+        withCompletionHandler completionHandler: @escaping () -> Void
+    ) {
+        defer { completionHandler() }
+        guard
+            response.actionIdentifier == UNNotificationDefaultActionIdentifier,
+            let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.ActivityMonitor")
+        else { return }
+        NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
     }
 }

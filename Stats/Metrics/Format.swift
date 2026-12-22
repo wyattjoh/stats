@@ -50,11 +50,7 @@ enum Format {
 
     /// Notification title, e.g. "SSD critical".
     static func alertTitle(_ metric: AlertMetric, level: AlertLevel) -> String {
-        switch level {
-        case .normal: "\(metric.name) normal"
-        case .warning: "\(metric.name) warning"
-        case .critical: "\(metric.name) critical"
-        }
+        [metric.name, level.word].compactMap(\.self).joined(separator: " ")
     }
 
     /// Notification body, e.g. "SSD usage is at 81%."
